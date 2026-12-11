@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// Rolling heart rate line for the last two minutes, over tinted zone bands.
-/// The newest reading sits at the right edge and the line scrolls left.
+/// The newest reading sits at the left edge and older readings scroll off to the right.
 struct LiveHeartRateChart: View {
     let readings: [HeartRateHub.Reading]
     let maxHeartRate: Int
@@ -28,7 +28,7 @@ struct LiveHeartRateChart: View {
         var id: String { "\(segment)-\(secondsAgo)" }
     }
 
-    /// Readings as x = seconds before now (negative), split where contact was lost
+    /// Readings as x = seconds before now (0 = now, at the left), split where contact was lost
     /// so the line doesn't bridge a gap.
     private func points(now: Date) -> [Point] {
         var result: [Point] = []
@@ -37,8 +37,8 @@ struct LiveHeartRateChart: View {
         for r in readings {
             if let previous, r.date.timeIntervalSince(previous) > 5 { segment += 1 }
             previous = r.date
-            let x = r.date.timeIntervalSince(now)
-            if x >= -window - 5 && x <= 0 {
+            let x = now.timeIntervalSince(r.date)
+            if x >= 0 && x <= window + 5 {
                 result.append(Point(secondsAgo: x, bpm: r.bpm, segment: segment))
             }
         }
@@ -63,7 +63,7 @@ struct LiveHeartRateChart: View {
                 let high = zone == .max
                     ? domain.upperBound
                     : HeartRateZone(rawValue: zone.rawValue + 1)!.lowerBPM(maxHeartRate: maxHeartRate)
-                RectangleMark(xStart: .value("Start", -window), xEnd: .value("End", 0),
+                RectangleMark(xStart: .value("Start", 0), xEnd: .value("End", window),
                               yStart: .value("Low", low), yEnd: .value("High", high))
                     .foregroundStyle(zone.color.opacity(0.14))
             }
@@ -74,25 +74,25 @@ struct LiveHeartRateChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
             }
-            if let last = pts.last, last.secondsAgo > -5 {
+            if let last = pts.last, last.secondsAgo < 5 {
                 PointMark(x: .value("Seconds", last.secondsAgo), y: .value("BPM", last.bpm))
                     .foregroundStyle(HeartRateZone.zone(for: last.bpm, maxHeartRate: maxHeartRate).color)
                     .symbolSize(90)
             }
         }
-        .chartXScale(domain: -window...0)
+        .chartXScale(domain: 0...window)
         .chartYScale(domain: domain)
         .chartXAxis {
-            AxisMarks(values: [-120, -90, -60, -30, 0]) { value in
+            AxisMarks(values: [0, 30, 60, 90, 120]) { value in
                 AxisGridLine()
                 AxisValueLabel {
                     if let s = value.as(Double.self) {
-                        Text(s == 0 ? "now" : "\(Int(-s))s")
+                        Text(s == 0 ? "now" : "\(Int(s))s ago")
                     }
                 }
             }
         }
-        .chartYAxis { AxisMarks(position: .leading) }
+        .chartYAxis { AxisMarks(position: .trailing) }
         .chartLegend(.hidden)
         .overlay {
             if pts.isEmpty {
