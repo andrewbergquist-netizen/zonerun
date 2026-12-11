@@ -18,7 +18,7 @@ struct RunView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     statsGrid
-                    ZoneBar(zoneSeconds: engine.zoneSeconds, current: engine.zone)
+                    liveCharts
                     controls
                     actionButtons
                 }
@@ -65,6 +65,20 @@ struct RunView: View {
                          value: Format.pace(engine.distanceMiles > 0.01 ? engine.elapsed / engine.distanceMiles : nil, metric: metric),
                          unit: Format.paceUnit(metric: metric))
             }
+        }
+    }
+
+    // MARK: - Live graph and zones
+
+    private var liveCharts: some View {
+        let maxHR = engine.state == .idle ? UserDefaults.standard.effectiveMaxHeartRate : engine.maxHeartRate
+        let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+        return layout {
+            LiveHeartRateChart(readings: hub.recentReadings, maxHeartRate: maxHR)
+                .frame(maxWidth: .infinity)
+                .layoutPriority(1)
+            CondensedZoneBar(zoneSeconds: engine.zoneSeconds, current: engine.zone)
+                .frame(maxWidth: isWide ? 360 : .infinity)
         }
     }
 
@@ -185,28 +199,6 @@ struct HeartRateTile: View {
                 .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
         }
         .animation(.easeInOut(duration: 0.4), value: zone)
-    }
-}
-
-struct ZoneBar: View {
-    let zoneSeconds: [Double]
-    let current: HeartRateZone?
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(HeartRateZone.allCases) { zone in
-                VStack(spacing: 4) {
-                    Text(Format.minutes(zoneSeconds[zone.rawValue - 1]))
-                        .font(.title2.bold()).monospacedDigit()
-                    Text("min").font(.caption2)
-                    Text(zone.name).font(.caption)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .foregroundStyle(current == zone ? Color.white : Color.primary)
-                .background(zone.color.opacity(current == zone ? 1 : 0.25), in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
     }
 }
 
