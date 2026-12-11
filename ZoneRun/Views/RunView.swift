@@ -74,7 +74,7 @@ struct RunView: View {
         let maxHR = engine.state == .idle ? UserDefaults.standard.effectiveMaxHeartRate : engine.maxHeartRate
         let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
         return layout {
-            LiveHeartRateChart(readings: hub.recentReadings, maxHeartRate: maxHR)
+            LiveHeartRateChart(readings: hub.recentReadings, speeds: engine.recentSpeeds, maxHeartRate: maxHR, metric: metric)
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
             CondensedZoneBar(zoneSeconds: engine.zoneSeconds, current: engine.zone)

@@ -25,6 +25,24 @@ final class WorkoutEngine {
 
     func setSpeed(_ mph: Double) {
         speedMph = (min(max(mph, 0), Self.maxSpeed) * 10).rounded() / 10
+        if state != .idle { recordSpeed(at: Date()) }
+    }
+
+    struct SpeedReading: Identifiable {
+        let date: Date
+        let mph: Double
+        var id: Date { date }
+    }
+
+    /// Speed over roughly the last two minutes of the workout, oldest first, for the live graph.
+    private(set) var recentSpeeds: [SpeedReading] = []
+
+    private func recordSpeed(at now: Date) {
+        recentSpeeds.append(SpeedReading(date: now, mph: speedMph))
+        let cutoff = now.addingTimeInterval(-(HeartRateHub.historyWindow + 5))
+        if let firstKept = recentSpeeds.firstIndex(where: { $0.date >= cutoff }), firstKept > 0 {
+            recentSpeeds.removeFirst(firstKept)
+        }
     }
 
     func setIncline(_ pct: Double) {
@@ -67,8 +85,10 @@ final class WorkoutEngine {
         samples = []
         bpmTotal = 0; bpmCount = 0; bpmMax = 0
         sourcesUsed = []
+        recentSpeeds = []
         state = .running
         lastTick = Date()
+        recordSpeed(at: lastTick!)
         startTimer()
     }
 
@@ -132,6 +152,7 @@ final class WorkoutEngine {
         let reading = hub.current(at: now)
         bpm = reading.bpm
         heartRateSource = reading.source
+        if state != .idle { recordSpeed(at: now) }
 
         guard state == .running, let last = lastTick else { return }
         let dt = now.timeIntervalSince(last)
