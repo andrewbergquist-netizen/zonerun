@@ -16,13 +16,31 @@ struct RunView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    statsGrid
-                    liveCharts
-                    controls
-                    actionButtons
+                if isWide {
+                    // iPad: a tall heart rate card on the left, everything else on the right.
+                    HStack(alignment: .top, spacing: 16) {
+                        heartCard
+                            .frame(width: 300)
+                            .frame(maxHeight: .infinity)
+                        VStack(spacing: 16) {
+                            statsGrid
+                            liveCharts
+                            controls
+                            actionButtons
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding()
+                } else {
+                    VStack(spacing: 16) {
+                        heartCard
+                        statsGrid
+                        liveCharts
+                        controls
+                        actionButtons
+                    }
+                    .padding()
                 }
-                .padding()
             }
             .navigationTitle("Run")
             .toolbar {
@@ -46,39 +64,44 @@ struct RunView: View {
 
     // MARK: - Stats
 
-    private var statsGrid: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: isWide ? 4 : 2)
-        return TimelineView(.periodic(from: .now, by: 1)) { context in
+    private var currentMaxHR: Int {
+        engine.state == .idle ? UserDefaults.standard.effectiveMaxHeartRate : engine.maxHeartRate
+    }
+
+    private var heartCard: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
             let live = engine.state == .idle ? hub.current(at: context.date) : (bpm: engine.bpm, source: engine.heartRateSource)
-            LazyVGrid(columns: columns, spacing: 12) {
-                StatTile(title: "Time", value: Format.duration(engine.elapsed), unit: nil)
-                HeartRateTile(bpm: live.bpm, source: live.source,
-                              maxHeartRate: engine.state == .idle ? UserDefaults.standard.effectiveMaxHeartRate : engine.maxHeartRate)
-                StatTile(title: "Distance", value: Format.distance(engine.distanceMiles, metric: metric), unit: nil)
-                StatTile(title: "Pace", value: Format.pace(engine.paceSecondsPerMile, metric: metric),
-                         unit: Format.paceUnit(metric: metric))
-                StatTile(title: "Speed", value: Format.speed(engine.speedMph, metric: metric),
-                         unit: Format.speedUnit(metric: metric))
-                StatTile(title: "Incline", value: String(format: "%.1f", engine.inclinePct), unit: "%")
-                StatTile(title: "Elevation", value: Format.elevation(engine.elevationFeet, metric: metric), unit: nil)
-                StatTile(title: "Avg pace",
-                         value: Format.pace(engine.distanceMiles > 0.01 ? engine.elapsed / engine.distanceMiles : nil, metric: metric),
-                         unit: Format.paceUnit(metric: metric))
-            }
+            HeartRateCard(bpm: live.bpm,
+                          maxHeartRate: currentMaxHR,
+                          elapsed: engine.elapsed,
+                          bandConnected: hub.band.isConnected,
+                          compact: !isWide)
+        }
+    }
+
+    private var statsGrid: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: isWide ? 3 : 2)
+        return LazyVGrid(columns: columns, spacing: 12) {
+            StatTile(title: "Distance", value: Format.distance(engine.distanceMiles, metric: metric), unit: nil)
+            StatTile(title: "Pace", value: Format.pace(engine.paceSecondsPerMile, metric: metric),
+                     unit: Format.paceUnit(metric: metric))
+            StatTile(title: "Avg pace",
+                     value: Format.pace(engine.distanceMiles > 0.01 ? engine.elapsed / engine.distanceMiles : nil, metric: metric),
+                     unit: Format.paceUnit(metric: metric))
+            StatTile(title: "Speed", value: Format.speed(engine.speedMph, metric: metric),
+                     unit: Format.speedUnit(metric: metric))
+            StatTile(title: "Incline", value: String(format: "%.1f", engine.inclinePct), unit: "%")
+            StatTile(title: "Elevation", value: Format.elevation(engine.elevationFeet, metric: metric), unit: nil)
         }
     }
 
     // MARK: - Live graph and zones
 
     private var liveCharts: some View {
-        let maxHR = engine.state == .idle ? UserDefaults.standard.effectiveMaxHeartRate : engine.maxHeartRate
-        let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
-        return layout {
-            LiveHeartRateChart(readings: hub.recentReadings, speeds: engine.recentSpeeds, maxHeartRate: maxHR, metric: metric)
-                .frame(maxWidth: .infinity)
-                .layoutPriority(1)
+        VStack(spacing: 12) {
+            LiveHeartRateChart(readings: hub.recentReadings, speeds: engine.recentSpeeds,
+                               maxHeartRate: currentMaxHR, metric: metric)
             CondensedZoneBar(zoneSeconds: engine.zoneSeconds, current: engine.zone)
-                .frame(maxWidth: isWide ? 360 : .infinity)
         }
     }
 
@@ -166,39 +189,99 @@ struct StatTile: View {
     }
 }
 
-struct HeartRateTile: View {
+/// The main heart rate card: percent of max heart rate in a ring, bpm, zone, and workout time.
+/// The card takes on the current zone's color.
+struct HeartRateCard: View {
     let bpm: Int?
-    let source: HeartRateHub.Source
     let maxHeartRate: Int
+    let elapsed: TimeInterval
+    let bandConnected: Bool
+    let compact: Bool
+
+    private var percent: Int? {
+        guard let bpm, maxHeartRate > 0 else { return nil }
+        return Int((Double(bpm) / Double(maxHeartRate) * 100).rounded())
+    }
+
+    private var zone: HeartRateZone? {
+        bpm.map { HeartRateZone.zone(for: $0, maxHeartRate: maxHeartRate) }
+    }
 
     var body: some View {
-        let zone = bpm.map { HeartRateZone.zone(for: $0, maxHeartRate: maxHeartRate) }
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Heart rate").font(.subheadline)
-                Spacer()
-                if let zone { Text("Zone \(zone.rawValue)").font(.subheadline.bold()) }
+        let ink: Color = zone == nil ? .primary : .white
+        let quiet: Color = zone == nil ? .secondary : .white.opacity(0.8)
+        let ringSize: CGFloat = compact ? 150 : 210
+
+        let content = Group {
+            VStack(spacing: compact ? 8 : 14) {
+                Text(zone.map { "Zone \($0.rawValue) · \($0.name)" } ?? "Heart rate")
+                    .font(.headline)
+                    .foregroundStyle(quiet)
+
+                ZStack {
+                    Circle().stroke(ink.opacity(0.2), lineWidth: compact ? 14 : 18)
+                    Circle()
+                        .trim(from: 0, to: min(Double(percent ?? 0) / 100, 1))
+                        .stroke(ink, style: StrokeStyle(lineWidth: compact ? 14 : 18, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.easeInOut(duration: 0.6), value: percent)
+                    VStack(spacing: 0) {
+                        HStack(alignment: .firstTextBaseline, spacing: 2) {
+                            Text(percent.map(String.init) ?? "--")
+                                .font(.system(size: compact ? 52 : 72, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                            Text("%").font(.system(size: compact ? 22 : 30, weight: .semibold, design: .rounded))
+                        }
+                        Text("of max HR").font(.caption).foregroundStyle(quiet)
+                    }
+                    .foregroundStyle(ink)
+                }
+                .frame(width: ringSize, height: ringSize)
+
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: "heart.fill").font(.title3)
+                    Text(bpm.map(String.init) ?? "--")
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text("bpm").font(.headline).foregroundStyle(quiet)
+                }
+                .foregroundStyle(ink)
             }
-            .foregroundStyle(zone == nil ? Color.secondary : Color.white.opacity(0.9))
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(bpm.map(String.init) ?? "--")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+
+            VStack(spacing: 2) {
+                Text("Time").font(.headline).foregroundStyle(quiet)
+                Text(Format.duration(elapsed))
+                    .font(.system(size: compact ? 44 : 56, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                Text("bpm").font(.headline)
+                    .foregroundStyle(ink)
+                if !bandConnected {
+                    Text("Tap the heart icon to connect your band")
+                        .font(.caption)
+                        .foregroundStyle(quiet)
+                        .multilineTextAlignment(.center)
+                }
             }
-            .foregroundStyle(zone == nil ? Color.primary : Color.white)
-            Text(bpm == nil ? "No heart rate source" : source.rawValue)
-                .font(.caption)
-                .foregroundStyle(zone == nil ? Color.secondary : Color.white.opacity(0.85))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+
+        Group {
+            if compact {
+                HStack(spacing: 16) { content }
+            } else {
+                VStack(spacing: 24) {
+                    content
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(compact ? 16 : 24)
+        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity, alignment: .top)
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 24)
                 .fill(zone?.color ?? Color.clear)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
         }
-        .animation(.easeInOut(duration: 0.4), value: zone)
+        .animation(.easeInOut(duration: 0.5), value: zone)
     }
 }
 

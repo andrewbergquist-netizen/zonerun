@@ -9,7 +9,7 @@ Live data from the treadmill itself is on hold. For now, tap the speed and incli
 | Area | What it does |
 | --- | --- |
 | Band heart rate | Finds any standard Bluetooth heart rate monitor (service 0x180D), including Bluetooth Orangetheory bands. Remembers your band and reconnects automatically. |
-| Run screen | Large tiles for time, heart rate (tinted by zone), distance, pace, speed, incline and elevation. Plus and minus buttons and one-tap presets for speed and incline. A rolling 2-minute graph of heart rate and speed (red) over zone bands, newest on the left, and a condensed bar of time in each zone. Keeps the screen awake during a run. |
+| Run screen | A heart rate card (on the left on iPad) that takes the current zone's color and shows percent of max heart rate in a ring, bpm, and workout time. Tiles for distance, pace, average pace, speed, incline and elevation. Plus and minus buttons and one-tap presets for speed and incline. A rolling 2-minute graph of heart rate and speed (red) over zone bands, newest on the left, and a condensed bar of time in each zone. Keeps the screen awake during a run. |
 | History | A list of workouts with a 7-day summary, and a detail page with heart rate, speed and incline charts and time in each zone. |
 | Settings | Age or your own max heart rate, a preview of the five zones, and miles or kilometers. |
 
