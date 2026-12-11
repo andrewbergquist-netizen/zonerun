@@ -95,10 +95,7 @@ final class WorkoutEngine {
         lastTick = nil
 
         guard elapsed >= 30 else { return nil }
-        let sourceName: String
-        if sourcesUsed.contains(.band) { sourceName = HeartRateHub.Source.band.rawValue }
-        else if sourcesUsed.contains(.watch) || sourcesUsed.contains(.relay) { sourceName = HeartRateHub.Source.watch.rawValue }
-        else { sourceName = HeartRateHub.Source.none.rawValue }
+        let sourceName = sourcesUsed.contains(.band) ? HeartRateHub.Source.band.rawValue : HeartRateHub.Source.none.rawValue
 
         return Workout(
             startDate: startDate,

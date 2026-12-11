@@ -111,7 +111,6 @@ struct RunView: View {
     }
 
     private func endAndSave() {
-        hub.watch.stopWatchWorkout()
         guard let workout = engine.finish() else { return }
         modelContext.insert(workout)
         try? modelContext.save()
@@ -124,7 +123,6 @@ struct RunView: View {
     }
 
     private func discard() {
-        hub.watch.stopWatchWorkout()
         engine.discard()
     }
 }

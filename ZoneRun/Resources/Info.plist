@@ -48,16 +48,7 @@
 	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>ZoneRun connects to your heart rate band to show live heart rate during workouts.</string>
-	<key>NSHealthShareUsageDescription</key>
-	<string>ZoneRun reads heart rate from your Apple Watch workout.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>ZoneRun saves your treadmill workouts, distance and heart rate to Apple Health.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>ZoneRun passes Apple Watch heart rate from your iPhone to your iPad on the same network.</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_zonerun-hr._tcp</string>
-		<string>_zonerun-hr._udp</string>
-	</array>
 </dict>
 </plist>

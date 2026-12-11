@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Pair a band, start the Apple Watch, and see whether your iPhone and iPad are linked.
+/// Find, connect and manage your Bluetooth heart rate band.
 struct HeartRateSourcesView: View {
     @Environment(HeartRateHub.self) private var hub
     @Environment(\.dismiss) private var dismiss
@@ -9,8 +9,6 @@ struct HeartRateSourcesView: View {
         NavigationStack {
             List {
                 bandSection
-                watchSection
-                relaySection
             }
             .navigationTitle("Heart rate")
             .toolbar {
@@ -66,57 +64,6 @@ struct HeartRateSourcesView: View {
             Text("Heart rate band")
         } footer: {
             Text("Wear the band and wake it up first. Any Bluetooth heart rate monitor works. If the band is connected to another app, disconnect it there.")
-        }
-    }
-
-    // MARK: Watch
-
-    @ViewBuilder
-    private var watchSection: some View {
-        Section {
-            if hub.watch.canUseWatchDirectly {
-                switch hub.watch.status {
-                case .live:
-                    HStack {
-                        Label("Apple Watch connected", systemImage: "applewatch").foregroundStyle(.green)
-                        Spacer()
-                        if let bpm = hub.watch.bpm { Text("\(bpm) bpm").monospacedDigit() }
-                    }
-                    Button("Stop watch heart rate", role: .destructive) { hub.watch.stopWatchWorkout() }
-                case .starting:
-                    HStack { ProgressView(); Text("Opening ZoneRun on your watch…") }
-                case .unavailable:
-                    Text("Apple Health isn't available on this device.").foregroundStyle(.secondary)
-                case .idle, .ended:
-                    Button("Start heart rate on Apple Watch") { hub.watch.startWatchWorkout() }
-                }
-            } else {
-                Text("iPad can't pair with Apple Watch. Open ZoneRun on your iPhone and start the watch there; its heart rate will appear here.")
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Apple Watch")
-        } footer: {
-            if hub.watch.canUseWatchDirectly {
-                Text("Keep ZoneRun open on this iPhone while you run so it can pass the watch's heart rate to your iPad.")
-            }
-        }
-    }
-
-    // MARK: Relay
-
-    private var relaySection: some View {
-        Section {
-            if hub.relay.connectedPeers.isEmpty {
-                Text("Not linked. Open ZoneRun on your other device on the same Wi-Fi.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(hub.relay.connectedPeers, id: \.self) { name in
-                    Label("Linked to \(name)", systemImage: "link").foregroundStyle(.green)
-                }
-            }
-        } header: {
-            Text("iPhone and iPad link")
         }
     }
 }

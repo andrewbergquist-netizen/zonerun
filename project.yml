@@ -3,7 +3,6 @@ options:
   bundleIdPrefix: com.example.zonerun
   deploymentTarget:
     iOS: "17.0"
-    watchOS: "10.0"
   createIntermediateGroups: true
 
 settings:
@@ -20,8 +19,6 @@ targets:
     platform: iOS
     sources:
       - path: ZoneRun
-    dependencies:
-      - target: ZoneRunWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.zonerun
@@ -30,14 +27,3 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ZoneRun/Resources/ZoneRun.entitlements
         GENERATE_INFOPLIST_FILE: NO
 
-  ZoneRunWatch:
-    type: application
-    platform: watchOS
-    sources:
-      - path: ZoneRunWatch
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.zonerun.watchkitapp
-        INFOPLIST_FILE: ZoneRunWatch/Info.plist
-        CODE_SIGN_ENTITLEMENTS: ZoneRunWatch/ZoneRunWatch.entitlements
-        GENERATE_INFOPLIST_FILE: NO

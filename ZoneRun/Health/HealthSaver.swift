@@ -14,14 +14,10 @@ final class HealthSaver {
          HKQuantityType(.distanceWalkingRunning)]
     }
 
-    private var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.heartRate), HKObjectType.workoutType()]
-    }
-
     func requestAuthorization() async -> Bool {
         guard isAvailable else { return false }
         do {
-            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+            try await store.requestAuthorization(toShare: shareTypes, read: [])
             return true
         } catch {
             return false

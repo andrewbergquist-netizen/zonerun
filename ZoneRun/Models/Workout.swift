@@ -29,7 +29,7 @@ final class Workout {
     var zoneSeconds: [Double]
     /// Max heart rate in effect when this workout was recorded.
     var maxHeartRate: Int
-    /// Which heart rate source was used ("Band", "Apple Watch", or "None").
+    /// Which heart rate source was used ("Band" or "None").
     var heartRateSource: String
     var savedToHealth: Bool
     @Attribute(.externalStorage) var samplesData: Data
