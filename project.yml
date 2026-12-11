@@ -1,0 +1,43 @@
+name: ZoneRun
+options:
+  bundleIdPrefix: com.example.zonerun
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your Apple Developer Team ID here (Xcode > Settings > Accounts), or pick it in Signing & Capabilities.
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  ZoneRun:
+    type: application
+    platform: iOS
+    sources:
+      - path: ZoneRun
+    dependencies:
+      - target: ZoneRunWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.zonerun
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: ZoneRun/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ZoneRun/Resources/ZoneRun.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+
+  ZoneRunWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: ZoneRunWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.zonerun.watchkitapp
+        INFOPLIST_FILE: ZoneRunWatch/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ZoneRunWatch/ZoneRunWatch.entitlements
+        GENERATE_INFOPLIST_FILE: NO
