@@ -24,10 +24,21 @@ setup() {
   sudo nmcli con add type ethernet ifname "$IFACE" con-name "$CON" \
        ipv4.method shared ipv4.addresses "$PI_ADDR/24" ipv6.method disabled >/dev/null
   sudo nmcli con up "$CON" >/dev/null && echo "Ready. Plug the treadmill's Ethernet port into the Pi's Ethernet port."
+  # Keep <pi-name>.local pointing at the Wi-Fi address only. Otherwise phones may get the
+  # treadmill-side address ($PI_ADDR), which they can't reach, and pages hang.
+  if [ -f /etc/avahi/avahi-daemon.conf ]; then
+    sudo sed -i -E '/^#?deny-interfaces=/d' /etc/avahi/avahi-daemon.conf
+    sudo sed -i -E "/^\[server\]/a deny-interfaces=$IFACE" /etc/avahi/avahi-daemon.conf
+    sudo systemctl restart avahi-daemon
+  fi
   echo "(Wi-Fi keeps working as before.)"
 }
 
 restore() {
+  if [ -f /etc/avahi/avahi-daemon.conf ]; then
+    sudo sed -i -E "/^deny-interfaces=$IFACE\$/d" /etc/avahi/avahi-daemon.conf
+    sudo systemctl restart avahi-daemon
+  fi
   sudo nmcli con delete "$CON" >/dev/null 2>&1 && echo "Ethernet port is back to normal." || echo "Nothing to undo."
 }
 
@@ -100,7 +111,10 @@ capture() {
   echo
   echo "Done. Send this file back for decoding:"
   echo "  $ARCHIVE"
-  echo "Download it from http://$(hostname).local:8080/captures on your phone or Mac."
+  WIFI_IP=$(hostname -I | tr ' ' '\n' | grep -v "^${PI_ADDR%.*}\." | grep -E '^[0-9.]+$' | head -1)
+  echo "Download it on your phone or Mac from:"
+  echo "  http://$(hostname).local:8080/captures"
+  [ -n "$WIFI_IP" ] && echo "  or http://$WIFI_IP:8080/captures"
 }
 
 case "${1:-}" in
