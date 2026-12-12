@@ -79,4 +79,4 @@ pytest
 
 ## Next
 
-- Live speed and incline from the treadmill over its Ethernet or USB port, on this same Pi.
+- Live speed and incline from the treadmill over its Ethernet or USB port, on this same Pi. Step one is recording what the treadmill sends: see [pi/tools/TREADMILL_CAPTURE.md](pi/tools/TREADMILL_CAPTURE.md).

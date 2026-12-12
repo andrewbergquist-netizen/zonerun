@@ -22,3 +22,16 @@ def test_api_flow(tmp_path):
         assert c.get("/api/info").json()["urls"]
         with c.websocket_connect("/ws") as ws:
             assert ws.receive_json()["type"] == "state"
+
+
+def test_captures(tmp_path, monkeypatch):
+    caps = tmp_path / "caps"
+    caps.mkdir()
+    (caps / "20261212-1200-treadmill-capture.tar.gz").write_bytes(b"x" * 10)
+    monkeypatch.setenv("ZONERUN_CAPTURES", str(caps))
+    app = create_app(data_dir=tmp_path, simulate=True, background=False)
+    with TestClient(app) as c:
+        assert "20261212-1200-treadmill-capture.tar.gz" in c.get("/captures").text
+        assert c.get("/captures/20261212-1200-treadmill-capture.tar.gz").content == b"x" * 10
+        assert c.get("/captures/..%2Fsettings.json").status_code == 404
+        assert c.get("/captures/nope.tar.gz").status_code == 404

@@ -5,13 +5,14 @@ pushes live state over a WebSocket once a second, and offers history exports.
 from __future__ import annotations
 
 import asyncio
+import html
 import contextlib
 import logging
 import os
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .export import to_csv, to_tcx
@@ -246,6 +247,30 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
         w = _get(workout_id)
         return Response(to_tcx(w), media_type="application/vnd.garmin.tcx+xml", headers={
             "Content-Disposition": f'attachment; filename="{_filename(w, "tcx")}"'})
+
+    # ---- treadmill captures (tools/treadmill_capture.sh) --------------------
+
+    captures_dir = Path(os.environ.get("ZONERUN_CAPTURES", Path.home() / "zonerun-captures"))
+
+    @app.get("/captures", response_class=HTMLResponse)
+    def list_captures():
+        files = sorted(captures_dir.glob("*.tar.gz"), reverse=True) if captures_dir.exists() else []
+        rows = "".join(
+            f'<li><a href="/captures/{html.escape(f.name)}">{html.escape(f.name)}</a> '
+            f"({f.stat().st_size / 1024:.0f} KB)</li>" for f in files) or "<li>No captures yet.</li>"
+        return (
+            "<!doctype html><meta name=viewport content='width=device-width'>"
+            "<title>Treadmill captures</title>"
+            "<body style='font-family:system-ui;background:#0f1115;color:#f2f4f8;padding:16px'>"
+            "<h2>Treadmill captures</h2><ul style='line-height:2'>" + rows.replace("<a ", "<a style='color:#2ec4b6' ")
+            + "</ul></body>")
+
+    @app.get("/captures/{name}")
+    def download_capture(name: str):
+        path = captures_dir / name
+        if "/" in name or not name.endswith(".tar.gz") or not path.is_file():
+            raise HTTPException(404, "capture not found")
+        return FileResponse(path, media_type="application/gzip", filename=name)
 
     # ---- web UI ------------------------------------------------------------
 
