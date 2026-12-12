@@ -47,7 +47,9 @@ step() {   # step "instruction" -> waits for Enter, logs a timestamped marker
   echo
   echo ">>> $msg"
   read -r -p "    Press Enter when done… " _
-  printf '%s\t%s\n' "$(date +%s.%N)" "$msg" >> "$DIR/markers.tsv"
+  local link; link=$(cat /sys/class/net/$IFACE/carrier 2>/dev/null || echo "?")
+  printf '%s\t%s\tlink=%s\n' "$(date +%s.%N)" "$msg" "$link" >> "$DIR/markers.tsv"
+  [ "$link" = "1" ] || echo "    (Ethernet link is DOWN: no signal from the treadmill on this cable)"
 }
 
 capture() {
