@@ -30,7 +30,7 @@ The installer does four things:
 - Runs ZoneRun as a background service (`zonerun.service`) that starts at boot.
 - Opens the screen in full-screen kiosk mode when the desktop starts (labwc autostart).
 
-To exit kiosk mode, press Alt+F4 with a keyboard attached. To update later, run `git pull` and then `sudo systemctl restart zonerun`.
+To exit kiosk mode, press Alt+F4 with a keyboard attached. To update later, run `./deploy/update.sh` from the `pi` folder. It pulls the latest code and restarts the service; a plain `git pull` alone leaves the old version running.
 
 ## First run
 

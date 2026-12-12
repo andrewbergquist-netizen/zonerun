@@ -25,7 +25,7 @@ The capture script records everything the T10.7S sends over its Ethernet port wh
    ```
    Follow the prompts and press Enter after each one. You'll power-cycle the treadmill, start the belt, step through speeds 2 to 6 mph and inclines 1, 2, 4 and 0 percent, then stop. Walk on the belt while it runs, holding the rails, so the console behaves as it would in normal use.
 
-4. **Send the result.** The script finishes with a file name like `20261212-1830-treadmill-capture.tar.gz`. On your phone or Mac, open `http://<pi-name>.local:8080/captures`, download the file, and attach it to the ZoneRun thread.
+4. **Send the result.** If you pulled this tool after installing, run `./deploy/update.sh` once first, or the captures page will show "Not Found". The script finishes with a file name like `20261212-1830-treadmill-capture.tar.gz`. On your phone or Mac, open `http://<pi-name>.local:8080/captures`, download the file, and attach it to the ZoneRun thread.
 
 5. **Optional:** to put the Ethernet port back to normal, run:
    ```sh
