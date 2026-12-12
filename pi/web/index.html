@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>ZoneRun</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <nav class="tabs">
+    <button data-view="run" class="active">Run</button>
+    <button data-view="history">History</button>
+    <button data-view="settings">Settings</button>
+    <span class="conn" id="conn" title="Connection to ZoneRun"></span>
+  </nav>
+
+  <!-- RUN -->
+  <main id="view-run" class="view active">
+    <section class="hr-card" id="hrCard">
+      <div class="hr-head" id="zoneLabel">Heart rate</div>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="pct"><span id="pct">--</span><small>%</small></div>
+          <div class="pct-label">of max HR</div>
+        </div>
+      </div>
+      <div class="bpm"><span class="heart">&#9829;</span> <span id="bpm">--</span> <small>bpm</small></div>
+      <div class="time-label">Time</div>
+      <div class="time" id="time">0:00</div>
+      <div class="band-hint" id="bandHint">Connect your band in Settings</div>
+    </section>
+
+    <section class="right">
+      <div class="stats">
+        <div class="tile"><label>Distance</label><b id="distance">0.00</b><small id="distanceUnit">mi</small></div>
+        <div class="tile"><label>Pace</label><b id="pace">--:--</b><small class="paceUnit">/mi</small></div>
+        <div class="tile"><label>Avg pace</label><b id="avgPace">--:--</b><small class="paceUnit">/mi</small></div>
+        <div class="tile"><label>Speed</label><b id="speedTile">0.0</b><small class="speedUnit">mph</small></div>
+        <div class="tile"><label>Incline</label><b id="inclineTile">0.0</b><small>%</small></div>
+        <div class="tile"><label>Elevation</label><b id="elevation">0</b><small id="elevUnit">ft</small></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <span>Last 2 minutes</span>
+          <span class="legend"><i class="sw hr"></i>Heart rate</span>
+          <span class="legend"><i class="sw sp"></i>Speed</span>
+        </div>
+        <canvas id="liveChart"></canvas>
+      </div>
+
+      <div class="card zone-card">
+        <div class="zone-head"><span>Time in zones</span><span id="zoneTotal">0 min</span></div>
+        <div class="zone-bar" id="zoneBar"></div>
+        <div class="zone-legend" id="zoneLegend"></div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <div class="adjust">
+        <label>Speed <span class="speedUnit">mph</span></label>
+        <button class="step" data-speed="-0.1">&minus;</button>
+        <button class="value" id="speedValue" data-presets="speed">0.0</button>
+        <button class="step" data-speed="0.1">+</button>
+      </div>
+      <div class="adjust">
+        <label>Incline %</label>
+        <button class="step" data-incline="-0.5">&minus;</button>
+        <button class="value" id="inclineValue" data-presets="incline">0.0</button>
+        <button class="step" data-incline="0.5">+</button>
+      </div>
+      <div class="actions" id="actions"></div>
+    </footer>
+
+    <div class="sheet" id="presetSheet" hidden>
+      <div class="sheet-body">
+        <div class="sheet-title" id="presetTitle">Speed</div>
+        <div class="preset-grid" id="presetGrid"></div>
+        <button class="wide" data-close>Close</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="endSheet" hidden>
+      <div class="sheet-body">
+        <div class="sheet-title">End workout?</div>
+        <button class="wide primary" id="saveWorkout">Save workout</button>
+        <button class="wide danger" id="discardWorkout">Discard</button>
+        <button class="wide" data-close>Keep going</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- HISTORY -->
+  <main id="view-history" class="view">
+    <div class="history-list" id="historyList"></div>
+    <div class="history-detail" id="historyDetail"><p class="muted">Pick a workout.</p></div>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="view-settings" class="view settings">
+    <div class="card">
+      <h2>Heart rate band</h2>
+      <p id="bandStatus" class="muted">Not connected</p>
+      <div class="row">
+        <button id="scanBand">Find my band</button>
+        <button id="disconnectBand">Disconnect</button>
+        <button id="forgetBand" class="danger">Forget</button>
+      </div>
+      <div id="bandList" class="band-list"></div>
+      <p class="muted small">Wear the band so it wakes up. Any Bluetooth heart rate monitor works. Disconnect it from other apps first.</p>
+    </div>
+    <div class="card">
+      <h2>Max heart rate</h2>
+      <div class="row stepper"><span>Age</span><button data-age="-1">&minus;</button><b id="age">40</b><button data-age="1">+</button></div>
+      <div class="row stepper"><span>Max HR override</span><button data-maxhr="-1">&minus;</button><b id="maxOverride">off</b><button data-maxhr="1">+</button><button id="clearMax">Use estimate</button></div>
+      <p class="muted small">Using <b id="maxHrUsed">180</b> bpm. The estimate is 208 minus 0.7 times your age.</p>
+      <div id="zoneTable" class="zone-table"></div>
+    </div>
+    <div class="card">
+      <h2>Units</h2>
+      <div class="row"><button data-metric="false" id="unitMi">Miles</button><button data-metric="true" id="unitKm">Kilometers</button></div>
+    </div>
+    <div class="card">
+      <h2>On your phone</h2>
+      <p>Open <b id="phoneUrl">http://zonerun.local:8080</b> on your phone on the same Wi-Fi to see live stats and history and download workouts.</p>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

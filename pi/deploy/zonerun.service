@@ -1,0 +1,15 @@
+[Unit]
+Description=ZoneRun treadmill display
+After=bluetooth.target network-online.target
+Wants=bluetooth.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/python -m zonerun --port 8080
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

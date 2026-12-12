@@ -1,58 +1,82 @@
 # ZoneRun
 
-A treadmill companion app for iPad and iPhone. It shows live heart rate from a Bluetooth band, colored heart rate zones and minutes in each zone, speed and incline that you set to match the treadmill console, computed distance, pace and elevation, and a history of every run with charts. Finished runs also save to Apple Health.
+A treadmill display that runs on a Raspberry Pi 5 with a 7-inch touch screen. It reads your heart rate band over Bluetooth and shows:
 
-Live data from the treadmill itself is on hold. For now, tap the speed and incline buttons when you change them on the console.
+- **Heart rate card**: percent of max heart rate in a ring, bpm, and workout time. The card takes on the current zone's color.
+- **Live graph**: the last 2 minutes of heart rate (white) and speed (red) over color bands for the five zones. The newest reading is on the left.
+- **Time in zones**: a condensed bar.
+- **Stats**: distance, pace, average pace, speed, incline and elevation.
+- **Speed and incline**: big plus and minus buttons. Tap the number for one-tap presets. Set them to match the console. Live treadmill data comes later.
+- **History**: past workouts with charts, and downloads in TCX (Strava, Garmin Connect, most fitness apps) or CSV.
 
-## What's in the first version
+Your phone doesn't need an app. On the same Wi-Fi, open `http://<pi-name>.local:8080` in the browser to see the live screen and history, and download workouts.
 
-| Area | What it does |
-| --- | --- |
-| Band heart rate | Finds any standard Bluetooth heart rate monitor (service 0x180D), including Bluetooth Orangetheory bands. Remembers your band and reconnects automatically. |
-| Run screen | A heart rate card (on the left on iPad) that takes the current zone's color and shows percent of max heart rate in a ring, bpm, and workout time. Tiles for distance, pace, average pace, speed, incline and elevation. Plus and minus buttons and one-tap presets for speed and incline. A rolling 2-minute graph of heart rate and speed (red) over zone bands, newest on the left, and a condensed bar of time in each zone. Keeps the screen awake during a run. |
-| History | A list of workouts with a 7-day summary, and a detail page with heart rate, speed and incline charts and time in each zone. |
-| Settings | Age or your own max heart rate, a preview of the five zones, and miles or kilometers. |
+The earlier iOS app is kept in [`ios/`](ios/) for reference and is no longer developed.
 
-## Run it on your iPad
+## Set up the Pi
 
-You need a Mac with Xcode 16 or later, and your iPad or iPhone on iPadOS/iOS 17 or later.
+You need Raspberry Pi OS (64-bit, with desktop) on the Pi 5, the touch display connected, and Wi-Fi set up.
 
-1. Install XcodeGen, which builds the Xcode project from `project.yml`:
-   ```sh
-   brew install xcodegen
-   ```
-2. In this folder, run:
-   ```sh
-   xcodegen
-   open ZoneRun.xcodeproj
-   ```
-3. Bundle IDs have to be unique to your Apple account. In `project.yml`, replace every `com.example` with something of your own, such as `com.yourname`, then run `xcodegen` again.
-4. In Xcode, select the **ZoneRun** target, open **Signing & Capabilities**, and pick your team. A free Apple ID works, but the app stops opening after 7 days. A paid Apple Developer account ($99 a year) removes that limit and lets you use TestFlight.
-5. Plug in your iPad, choose it as the run destination, and press Run. Repeat for your iPhone if you want it there too.
-6. On first launch, allow Bluetooth and Apple Health access when asked.
-
-## Using it
-
-- **Band**: tap the heart icon on the Run screen, then **Find my band**. Wear the band first so it wakes up. If the band is connected to the Orangetheory app on the same device, disconnect it there.
-
-## Project layout
-
-```
-project.yml                     XcodeGen project definition
-ZoneRun/                        iPhone and iPad app
-  App/ZoneRunApp.swift          App entry, settings keys
-  HeartRate/                    Band (Core Bluetooth) and heart rate zones
-  Workout/                      Workout engine (timer, distance, zones) and number formatting
-  Health/HealthSaver.swift      Saves runs to Apple Health
-  Models/Workout.swift          SwiftData model for history
-  Views/                        Run, history, settings and heart rate source screens
+```sh
+git clone https://github.com/andrewbergquist-netizen/zonerun.git
+cd zonerun/pi
+./deploy/install.sh
+sudo reboot
 ```
 
-## Not built yet
+The installer does four things:
+- Installs Python, BlueZ and Chromium.
+- Creates a Python environment in `pi/.venv`.
+- Runs ZoneRun as a background service (`zonerun.service`) that starts at boot.
+- Opens the screen in full-screen kiosk mode when the desktop starts (labwc autostart).
 
-- Live speed and incline from the treadmill (on hold).
-- Interval templates, split summaries, and a lock-screen Live Activity.
+To exit kiosk mode, press Alt+F4 with a keyboard attached. To update later, run `git pull` and then `sudo systemctl restart zonerun`.
 
-## Status
+## First run
 
-This code was written without access to a Mac, so it has not been compiled or run yet. Expect a few small build fixes the first time you open it in Xcode.
+1. Put on your band so it wakes up. If it's connected to the Orangetheory app on your phone, disconnect it there first.
+2. Go to **Settings**, tap **Find my band**, and tap your band. ZoneRun remembers it and reconnects automatically after that.
+3. Set your age, or your own max heart rate if you know it.
+4. Go to **Run** and press **Start**.
+
+## Try it without a band
+
+You can run it on any computer with Python 3.11 or later:
+
+```sh
+cd pi
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python -m zonerun --simulate
+```
+
+Then open http://localhost:8080. `--simulate` uses a fake band that drifts through the zones.
+
+## Layout
+
+```
+pi/
+  zonerun/
+    heart_rate.py   Bluetooth heart rate band (bleak / BlueZ), plus a simulated band
+    workout.py      Workout engine: timer, distance, elevation, zone time, live graph data
+    storage.py      Workout history (SQLite in ~/.local/share/zonerun)
+    export.py       TCX and CSV exports
+    settings.py     Age, max heart rate, units, saved band
+    server.py       Web server: touch screen UI, phone access, live WebSocket, API
+  web/              The screen itself (HTML, CSS, JavaScript; no internet needed)
+  deploy/           Installer, systemd service, kiosk launcher
+  tests/            pytest suite
+ios/                Earlier iPhone and iPad app (archived)
+```
+
+## Development
+
+```sh
+cd pi
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+```
+
+## Next
+
+- Live speed and incline from the treadmill over its Ethernet or USB port, on this same Pi.
