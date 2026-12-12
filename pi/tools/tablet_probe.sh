@@ -34,8 +34,10 @@ collect() {
     adb shell dumpsys package "$pkg" > "$DIR/apks/$pkg-info.txt" 2>&1
   done < "$DIR/matches.txt"
 
-  echo; echo "Recording 60 seconds of log with the treadmill on. Start the belt and change speed now…"
-  timeout 60 adb logcat -v time > "$DIR/logcat-live.txt" 2>&1
+  if [ "${LIVE:-0}" = "1" ]; then
+    echo; echo "Recording 60 seconds of log with the treadmill on. Start the belt and change speed now…"
+    timeout 60 adb logcat -v time > "$DIR/logcat-live.txt" 2>&1
+  fi
   adb shell dumpsys usb > "$DIR/dumpsys-usb-after.txt" 2>&1
 
   tar -czf "$DIR.tar.gz" -C "$OUT_ROOT" "$(basename "$DIR")"
@@ -57,7 +59,7 @@ case "${1:-}" in
     ;;
   wifi)
     [ -n "${2:-}" ] || { echo "Usage: $0 wifi <tablet-ip>"; exit 1; }
-    adb connect "$2:5555" && sleep 1 && collect
+    adb connect "$2:5555" && sleep 1 && LIVE=1 collect
     ;;
   *) echo "Usage: $0 usb | wifi <tablet-ip>"; exit 1 ;;
 esac
