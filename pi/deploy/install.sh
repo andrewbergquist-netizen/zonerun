@@ -17,7 +17,7 @@ python3 -m venv "$DIR/.venv"
 "$DIR/.venv/bin/pip" install -r "$DIR/requirements.txt"
 
 echo "Allowing Bluetooth access for $USER_NAME…"
-sudo usermod -aG bluetooth "$USER_NAME" || true
+sudo usermod -aG bluetooth,dialout "$USER_NAME" || true
 
 echo "Installing the background service…"
 sed -e "s#__USER__#$USER_NAME#g" -e "s#__DIR__#$DIR#g" "$DIR/deploy/zonerun.service" \
