@@ -57,3 +57,14 @@ def test_kiosk_exit_only_from_the_pi(tmp_path, monkeypatch):
         import time
         time.sleep(0.8)
     assert calls and calls[0][0] == "pkill"
+
+
+def test_ui_is_versioned_so_updates_reach_the_screen(tmp_path):
+    from zonerun.server import UI_VERSION
+
+    app = create_app(data_dir=tmp_path, simulate=True, background=False)
+    with TestClient(app) as c:
+        page = c.get("/").text
+        assert f"/static/app.js?v={UI_VERSION}" in page and f"/static/app.css?v={UI_VERSION}" in page
+        assert c.get("/static/app.js").headers["cache-control"] == "no-cache"
+        assert c.get("/api/state").json()["ui_version"] == UI_VERSION

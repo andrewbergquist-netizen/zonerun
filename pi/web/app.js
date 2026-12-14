@@ -7,6 +7,9 @@ const RING_LEN = 326.7;
 const WINDOW = 120;
 let S = null;            // latest state from the Pi
 let metric = false;
+// The version this page was loaded with (from app.js?v=...). After an update the Pi
+// reports a new one and the screen reloads itself.
+const UI_VERSION = new URL(document.currentScript.src).searchParams.get("v");
 
 // ---------- helpers ----------
 const send = (method, url, body) => fetch(url, {
@@ -54,7 +57,14 @@ function connect() {
   const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   ws.onopen = () => $("conn").classList.add("ok");
   ws.onclose = () => { $("conn").classList.remove("ok"); setTimeout(connect, 1500); };
-  ws.onmessage = (ev) => { S = JSON.parse(ev.data); render(); };
+  ws.onmessage = (ev) => {
+    S = JSON.parse(ev.data);
+    if (UI_VERSION && S.ui_version && S.ui_version !== UI_VERSION && S.workout.state === "idle") {
+      location.reload();
+      return;
+    }
+    render();
+  };
   setInterval(() => ws.readyState === 1 && ws.send("ping"), 20000);
 }
 

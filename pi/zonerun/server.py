@@ -27,6 +27,20 @@ log = logging.getLogger(__name__)
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
+def _ui_version() -> str:
+    """Changes whenever a file in web/ changes, so screens know to reload after an update."""
+    import hashlib
+
+    h = hashlib.sha1()
+    for f in sorted(WEB_DIR.iterdir()):
+        if f.is_file():
+            h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+UI_VERSION = _ui_version()
+
+
 class ZoneRun:
     """Everything the server needs, wired together."""
 
@@ -170,6 +184,7 @@ class ZoneRun:
             "profiles": self.storage.profiles(),
             "new_bands": self.pending_bands() if self.engine.state == "idle" else [],
             "last_saved_id": self.last_saved_id,
+            "ui_version": UI_VERSION,
         }
 
     async def broadcast(self) -> None:
@@ -462,9 +477,21 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
 
     # ---- web UI ------------------------------------------------------------
 
+    # Browsers (the kiosk too) cache app.js and app.css. Tag them with a version so an update
+    # is picked up, and tell open screens to reload when the version changes.
     @app.get("/")
     def index():
-        return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+        page = (WEB_DIR / "index.html").read_text()
+        for name in ("app.js", "app.css"):
+            page = page.replace(f"/static/{name}\"", f"/static/{name}?v={UI_VERSION}\"")
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+    @app.middleware("http")
+    async def no_stale_static(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
     return app
