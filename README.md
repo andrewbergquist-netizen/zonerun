@@ -7,6 +7,7 @@ A treadmill display that runs on a Raspberry Pi 5 with a 7-inch touch screen. It
 - **Time in zones**: a condensed bar.
 - **Stats**: distance, pace, average pace, speed, incline and elevation.
 - **Speed and incline**: big plus and minus buttons. Tap the number for one-tap presets. Set them to match the console. Live treadmill data comes later.
+- **More than one runner**: each person has a name, age (or a max heart rate override) and their own band. When a band connects, ZoneRun switches to its owner. When a band nobody owns shows up, a screen asks whose it is: pick someone or add a new person (the Pi screen shows an on-screen keyboard). Tap the name chip on the heart rate card to change runners between workouts. History can be filtered by person.
 - **History**: past workouts with charts, and downloads in TCX (Strava, Garmin Connect, most fitness apps) or CSV.
 
 Your phone doesn't need an app. On the same Wi-Fi, open `http://<pi-name>.local:8080` in the browser to see the live screen and history, and download workouts.
@@ -35,8 +36,8 @@ To exit kiosk mode, press Alt+F4 with a keyboard attached. To update later, run 
 ## First run
 
 1. Put on your band so it wakes up. If it's connected to the Orangetheory app on your phone, disconnect it there first.
-2. Go to **Settings**, tap **Find my band**, and tap your band. ZoneRun remembers it and reconnects automatically after that.
-3. Set your age, or your own max heart rate if you know it.
+2. ZoneRun notices the band and asks whose it is. Pick yourself or add a new person. (You can also go to **Settings**, tap **Find my band**, and tap your band.) ZoneRun remembers it and reconnects automatically after that.
+3. In **Settings**, set your age, or your own max heart rate if you know it.
 4. Go to **Run** and press **Start**.
 
 ## Try it without a band

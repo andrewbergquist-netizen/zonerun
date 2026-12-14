@@ -63,6 +63,12 @@ b { font-variant-numeric: tabular-nums; }
 .bpm small { font-size: 0.5em; opacity: 0.8; }
 .time-label { font-size: clamp(12px, 2vh, 18px); opacity: 0.8; margin-top: 0.5vh; }
 .time { font-size: clamp(32px, 9vh, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.who {
+  background: rgba(0,0,0,0.28); border-radius: 999px; padding: 4px 14px; font-weight: 700;
+  font-size: clamp(13px, 2.2vh, 18px); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.who:disabled { opacity: 0.85; cursor: default; }
+.who:disabled .caret { display: none; }
 .band-hint { font-size: 12px; opacity: 0.8; text-align: center; }
 
 .right { grid-row: 1; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; min-height: 0; }
@@ -104,6 +110,36 @@ b { font-variant-numeric: tabular-nums; }
 .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .preset-grid button { height: 64px; font-size: 26px; font-weight: 800; }
 button.wide { height: 52px; font-size: 18px; font-weight: 700; }
+
+/* ---- people ---- */
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; }
+.person { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; min-height: 64px; text-align: left; }
+.person b { font-size: 18px; }
+.person small { color: var(--muted); font-size: 12px; }
+.person.on { outline: 2px solid var(--accent); }
+.person.add { background: transparent; border: 2px dashed var(--card2); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip { border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+.chip.on { background: var(--accent); color: #062b27; }
+.who-tag { font-size: 12px; color: var(--accent); font-weight: 700; }
+.sheet-body.person-body { width: min(780px, 98vw); padding: 12px; gap: 8px; }
+.person-fields { margin: 0; }
+.person-fields input {
+  flex: 1; min-width: 180px; font: inherit; font-size: 22px; padding: 8px 12px; border-radius: 10px;
+  border: 2px solid var(--card2); background: var(--bg); color: var(--ink); user-select: text;
+}
+.person-fields input.need { border-color: var(--danger); }
+.person-fields .stepper[hidden] { display: none; }
+.person-fields .stepper span { width: auto; }
+.osk { display: flex; flex-direction: column; gap: 5px; }
+.osk[hidden] { display: none; }
+.osk-row { display: flex; gap: 5px; justify-content: center; }
+.key { flex: 1; max-width: 66px; height: 44px; padding: 0; font-size: 20px; font-weight: 600; }
+.key.wide-key { max-width: 90px; flex: 1.4; }
+.key.space { max-width: 360px; flex: 6; font-size: 15px; }
+.sheet-actions { margin: 0; }
+.sheet-actions button { flex: 1; }
+button:disabled { opacity: 0.45; }
 
 /* ---- history ---- */
 #view-history { grid-template-columns: minmax(240px, 32%) 1fr; gap: 8px; padding: 8px; }
@@ -150,9 +186,10 @@ button.wide { height: 52px; font-size: 18px; font-weight: 700; }
   .hr-card, .right { grid-row: auto; }
   .hr-card {
     display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: center;
-    grid-template-areas: "head head" "ring bpm" "ring tl" "ring time" "hint hint";
+    grid-template-areas: "who who" "head head" "ring bpm" "ring tl" "ring time" "hint hint";
     gap: 2px 12px; padding: 12px;
   }
+  .who { grid-area: who; }
   .hr-head { grid-area: head; }
   .ring-wrap { grid-area: ring; width: 44vw; }
   .pct { font-size: 12vw; }

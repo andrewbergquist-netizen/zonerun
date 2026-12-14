@@ -9,6 +9,7 @@ import html
 import contextlib
 import logging
 import os
+import time
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -33,24 +34,127 @@ class ZoneRun:
         self.settings = SettingsStore(data_dir / "settings.json")
         self.storage = Storage(data_dir / "zonerun.db")
         self.engine = WorkoutEngine()
-        s = self.settings.settings
-        self.hr: HeartRateSource = SimulatedHeartRate() if simulate else BleHeartRate(
-            s.band_address, s.band_name, on_connected=self._remember_band)
+        self._migrate_single_user()
+        # Bands heard nearby that nobody has registered yet: address -> {name, rssi, seen}
+        self.new_bands: dict[str, dict] = {}
+        self.ignored_bands: set[str] = set()
+        if simulate:
+            self.hr: HeartRateSource = SimulatedHeartRate(on_connected=self.on_band_connected,
+                                                          on_unknown_bands=self.on_unknown_bands,
+                                                          known_bands=self.storage.known_bands)
+        else:
+            ble = BleHeartRate(on_connected=self.on_band_connected,
+                               known_bands=self.storage.known_bands,
+                               pinned=lambda: self.engine.state != "idle",
+                               on_unknown_bands=self.on_unknown_bands)
+            active = self.active_profile
+            if active and active["band_address"]:
+                ble.address, ble.device_name = active["band_address"], active["band_name"]
+            self.hr = ble
         self.hr.on_reading = self.engine.heart_rate
         self.clients: set[WebSocket] = set()
         self.last_saved_id: int | None = None
+        self.run_profile_id: int | None = None
 
-    def _remember_band(self, address: str, name: str | None) -> None:
+    # ---- people ------------------------------------------------------------
+
+    def _migrate_single_user(self) -> None:
+        """First start after the multi-user update: turn the old single-user settings into a person."""
         s = self.settings.settings
-        if s.band_address != address or s.band_name != name:
-            s.band_address, s.band_name = address, name
+        if not self.storage.profiles():
+            p = self.storage.add_profile("Me", s.age, s.max_hr_override, s.band_address, s.band_name)
+            s.active_profile_id = p["id"]
+            self.storage.db.execute("UPDATE workouts SET profile_id = ? WHERE profile_id IS NULL", (p["id"],))
+            self.storage.db.commit()
+            self.settings.save()
+        elif self.storage.profile(s.active_profile_id) is None:
+            s.active_profile_id = self.storage.profiles()[0]["id"]
             self.settings.save()
 
-    def state(self) -> dict:
+    @property
+    def active_profile(self) -> dict | None:
+        return self.storage.profile(self.settings.settings.active_profile_id)
+
+    def set_active(self, profile_id: int) -> None:
         s = self.settings.settings
-        max_hr = self.engine.max_hr if self.engine.state != "idle" else s.max_hr
+        if s.active_profile_id != profile_id:
+            s.active_profile_id = profile_id
+            self.settings.save()
+
+    def on_band_connected(self, address: str, name: str | None) -> None:
+        """A band connected. Switch to its owner; an unregistered band asks who it belongs to."""
+        owner = self.storage.profile_for_band(address)
+        if owner:
+            if self.engine.state == "idle":
+                self.set_active(owner["id"])
+        else:
+            self.on_unknown_bands([{"address": address, "name": name, "rssi": None}])
+
+    def on_unknown_bands(self, bands: list[dict]) -> None:
+        now = time.monotonic()
+        for b in bands:
+            if b["address"] in self.ignored_bands:
+                continue
+            self.new_bands[b["address"]] = {"address": b["address"], "name": b.get("name") or "Heart rate monitor",
+                                           "rssi": b.get("rssi"), "seen": now}
+
+    def pending_bands(self) -> list[dict]:
+        """New bands heard in the last 30 seconds, for the registration screen."""
+        now = time.monotonic()
+        known = self.storage.known_bands()
+        out = []
+        for addr, b in list(self.new_bands.items()):
+            if addr in known or addr in self.ignored_bands or now - b["seen"] > 30:
+                continue
+            out.append({k: b[k] for k in ("address", "name", "rssi")})
+        out.sort(key=lambda b: -(b["rssi"] or 0))
+        return out
+
+    async def register_band(self, address: str, name: str | None, profile_id: int | None,
+                            new_person: dict | None) -> dict:
+        if self.engine.state != "idle":
+            raise HTTPException(409, "finish the current workout first")
+        name = name or self.new_bands.get(address, {}).get("name")
+        if profile_id:
+            if self.storage.profile(profile_id) is None:
+                raise HTTPException(404, "person not found")
+        else:
+            np = new_person or {}
+            profile_id = self.storage.add_profile(np.get("name", ""), np.get("age", 40),
+                                                  np.get("max_hr_override", 0))["id"]
+        p = self.storage.update_profile(profile_id, {"band_address": address, "band_name": name})
+        self.new_bands.pop(address, None)
+        await self.activate(profile_id)
+        return p
+
+    async def activate(self, profile_id: int) -> dict:
+        """Pick who's running (before a workout). Connects their band if they have one."""
+        p = self.storage.profile(profile_id)
+        if p is None:
+            raise HTTPException(404, "person not found")
+        if self.engine.state != "idle":
+            raise HTTPException(409, "finish the current workout first")
+        self.set_active(profile_id)
+        current = getattr(self.hr, "address", None)
+        if p["band_address"]:
+            if current != p["band_address"]:
+                await self.hr.connect(p["band_address"], p["band_name"])
+        elif current and self.storage.profile_for_band(current):
+            await self.hr.disconnect()   # someone else's band: don't record it for this person
+        return p
+
+    @property
+    def max_hr(self) -> int:
+        if self.engine.state != "idle":
+            return self.engine.max_hr
+        p = self.active_profile
+        return p["max_hr"] if p else 180
+
+    def state(self) -> dict:
+        max_hr = self.max_hr
         bpm = self.hr.fresh_bpm()
         zone = zone_for(bpm, max_hr) if bpm else None
+        active = self.active_profile
         return {
             "type": "state",
             "workout": self.engine.snapshot(),
@@ -60,7 +164,10 @@ class ZoneRun:
             "max_hr": max_hr,
             "zones": zone_table(max_hr),
             "band": self.hr.info(),
-            "settings": s.public(),
+            "settings": self.settings.settings.public(),
+            "profile": active,
+            "profiles": self.storage.profiles(),
+            "new_bands": self.pending_bands() if self.engine.state == "idle" else [],
             "last_saved_id": self.last_saved_id,
         }
 
@@ -143,14 +250,16 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
         e = zr.engine
         if action == "start":
             zr.last_saved_id = None
-            e.start(zr.settings.settings.max_hr)
+            active = zr.active_profile
+            zr.run_profile_id = active["id"] if active else None
+            e.start(zr.max_hr)
         elif action == "pause":
             e.pause()
         elif action == "resume":
             e.resume()
         elif action == "end":
             finished = e.finish()
-            zr.last_saved_id = zr.storage.save(finished) if finished else None
+            zr.last_saved_id = zr.storage.save(finished, zr.run_profile_id) if finished else None
         elif action == "discard":
             e.discard()
         else:
@@ -192,30 +301,90 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
     @app.post("/api/band/disconnect")
     async def band_disconnect(body: dict = Body(default={})):
         await zr.hr.disconnect()
-        if body.get("forget"):
-            s = zr.settings.settings
-            s.band_address = s.band_name = None
-            zr.settings.save()
+        active = zr.active_profile
+        if body.get("forget") and active:
+            zr.storage.update_profile(active["id"], {"band_address": None, "band_name": None})
+        await zr.broadcast()
         return {"ok": True}
 
     # ---- settings ----------------------------------------------------------
 
     @app.get("/api/settings")
     def get_settings():
-        s = zr.settings.settings
-        return {**s.public(), "zones": zone_table(s.max_hr)}
+        return {**zr.settings.settings.public(), "profile": zr.active_profile, "zones": zone_table(zr.max_hr)}
 
     @app.post("/api/settings")
     async def update_settings(body: dict = Body(...)):
-        s = zr.settings.update(body)
+        zr.settings.update(body)
+        # age and max heart rate belong to whoever is selected
+        person = {k: body[k] for k in ("age", "max_hr_override", "name") if k in body}
+        active = zr.active_profile
+        if person and active:
+            zr.storage.update_profile(active["id"], person)
         await zr.broadcast()
-        return {**s.public(), "zones": zone_table(s.max_hr)}
+        return get_settings()
+
+    # ---- people ------------------------------------------------------------
+
+    @app.get("/api/profiles")
+    def list_profiles():
+        return {"profiles": zr.storage.profiles(), "active_profile_id": zr.settings.settings.active_profile_id}
+
+    @app.post("/api/profiles")
+    async def add_profile(body: dict = Body(...)):
+        p = zr.storage.add_profile(body.get("name", ""), body.get("age", 40), body.get("max_hr_override", 0))
+        if body.get("activate", True) and zr.engine.state == "idle":
+            await zr.activate(p["id"])
+        await zr.broadcast()
+        return p
+
+    @app.patch("/api/profiles/{profile_id}")
+    async def update_profile(profile_id: int, body: dict = Body(...)):
+        p = zr.storage.update_profile(profile_id, body)
+        if p is None:
+            raise HTTPException(404, "person not found")
+        await zr.broadcast()
+        return p
+
+    @app.delete("/api/profiles/{profile_id}")
+    async def delete_profile(profile_id: int):
+        if len(zr.storage.profiles()) <= 1:
+            raise HTTPException(400, "keep at least one person")
+        if zr.engine.state != "idle" and zr.run_profile_id == profile_id:
+            raise HTTPException(409, "finish the current workout first")
+        if not zr.storage.delete_profile(profile_id):
+            raise HTTPException(404, "person not found")
+        if zr.settings.settings.active_profile_id == profile_id:
+            zr.set_active(zr.storage.profiles()[0]["id"])
+        await zr.broadcast()
+        return {"ok": True}
+
+    @app.post("/api/bands/register")
+    async def register_band(body: dict = Body(...)):
+        """Give a newly detected band to an existing person (profile_id) or a new one (new_person)."""
+        p = await zr.register_band(str(body["address"]), body.get("name"), body.get("profile_id"),
+                                   body.get("new_person"))
+        await zr.broadcast()
+        return p
+
+    @app.post("/api/bands/ignore")
+    async def ignore_band(body: dict = Body(...)):
+        zr.ignored_bands.add(str(body["address"]))
+        await zr.broadcast()
+        return {"ok": True}
+
+    @app.post("/api/profiles/{profile_id}/activate")
+    async def activate_profile(profile_id: int):
+        p = await zr.activate(profile_id)
+        await zr.broadcast()
+        return p
 
     # ---- history and exports -----------------------------------------------
 
     @app.get("/api/workouts")
-    def list_workouts():
-        return {"workouts": zr.storage.list(), "week": zr.storage.week_totals()}
+    def list_workouts(profile_id: int | None = None):
+        return {"workouts": zr.storage.list(profile_id=profile_id),
+                "week": zr.storage.week_totals(profile_id=profile_id)}
 
     def _get(workout_id: int) -> dict:
         w = zr.storage.get(workout_id)

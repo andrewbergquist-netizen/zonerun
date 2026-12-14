@@ -6,28 +6,24 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .zones import estimated_max_hr
 
 
 @dataclass
 class Settings:
-    age: int = 40
-    max_hr_override: int = 0          # 0 = use the age estimate
+    """Settings shared by everyone. Per-person settings (age, max HR, band) live in profiles."""
     metric: bool = False
-    band_address: str | None = None   # last connected band, reconnects automatically
+    active_profile_id: int | None = None
+    # Single-user fields from before profiles existed; moved into the first profile on upgrade.
+    age: int = 40
+    max_hr_override: int = 0
+    band_address: str | None = None
     band_name: str | None = None
     speed_presets: list[float] = field(default_factory=lambda: [3, 4, 5, 6, 7, 8, 9, 10])
     incline_presets: list[float] = field(default_factory=lambda: [0, 1, 2, 4, 6, 8, 10, 12])
 
-    @property
-    def max_hr(self) -> int:
-        return self.max_hr_override if self.max_hr_override > 0 else estimated_max_hr(self.age)
-
     def public(self) -> dict:
-        d = asdict(self)
-        d["max_hr"] = self.max_hr
-        d["estimated_max_hr"] = estimated_max_hr(self.age)
-        return d
+        return {"metric": self.metric, "active_profile_id": self.active_profile_id,
+                "speed_presets": self.speed_presets, "incline_presets": self.incline_presets}
 
 
 class SettingsStore:
@@ -51,11 +47,6 @@ class SettingsStore:
 
     def update(self, changes: dict) -> Settings:
         s = self.settings
-        if "age" in changes:
-            s.age = max(10, min(100, int(changes["age"])))
-        if "max_hr_override" in changes:
-            v = int(changes["max_hr_override"])
-            s.max_hr_override = 0 if v <= 0 else max(100, min(230, v))
         if "metric" in changes:
             s.metric = bool(changes["metric"])
         if "speed_presets" in changes:

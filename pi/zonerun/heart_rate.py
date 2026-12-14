@@ -68,22 +68,43 @@ class HeartRateSource:
 
 
 class BleHeartRate(HeartRateSource):
-    def __init__(self, saved_address: str | None = None, saved_name: str | None = None,
-                 on_connected: Callable[[str, str | None], None] | None = None) -> None:
+    """Connects to one band at a time.
+
+    When no band is connected, it scans every few seconds for any *known* band
+    (one assigned to a person) and connects to the strongest one it hears, so
+    whoever puts on their band is picked up automatically. During a workout the
+    current band is pinned: if it drops, only that band is reconnected.
+    """
+
+    SCAN_EVERY = 6.0        # seconds between background scans when idle
+    SCAN_FOR = 4.0          # length of each background scan
+    GIVE_UP_AFTER = 3       # failed reconnects before going back to scanning (when not pinned)
+
+    def __init__(self, on_connected: Callable[[str, str | None], None] | None = None,
+                 known_bands: Callable[[], dict[str, str | None]] = dict,
+                 pinned: Callable[[], bool] = lambda: False,
+                 on_unknown_bands: Callable[[list[dict]], None] | None = None) -> None:
         super().__init__()
-        self.address = saved_address
-        self.device_name = saved_name
         self.on_connected = on_connected
+        self.on_unknown_bands = on_unknown_bands
+        self.known_bands = known_bands
+        self.pinned = pinned
+        self.address: str | None = None
         self._client = None
         self._wake = asyncio.Event()
+        self._scan_lock = asyncio.Lock()
 
-    async def scan(self, seconds: float = 6.0) -> list[dict]:
+    async def _discover(self, seconds: float) -> dict:
         from bleak import BleakScanner
 
+        async with self._scan_lock:
+            return await BleakScanner.discover(timeout=seconds, service_uuids=[HR_SERVICE], return_adv=True)
+
+    async def scan(self, seconds: float = 6.0) -> list[dict]:
         prev = self.status
         self.status = "scanning"
         try:
-            found = await BleakScanner.discover(timeout=seconds, service_uuids=[HR_SERVICE], return_adv=True)
+            found = await self._discover(seconds)
         except Exception as e:  # BlueZ off, adapter missing
             log.warning("scan failed: %s", e)
             self.status = "unavailable"
@@ -99,14 +120,18 @@ class BleHeartRate(HeartRateSource):
         return results
 
     async def connect(self, address: str, name: str | None = None) -> None:
-        await self.disconnect()
+        await self._drop()
         self.address = address
         self.device_name = name
         self._wake.set()
 
     async def disconnect(self) -> None:
-        addr = self.address
+        await self._drop()
         self.address = None
+        self.status = "idle"
+        self._wake.set()
+
+    async def _drop(self) -> None:
         client, self._client = self._client, None
         if client is not None:
             try:
@@ -114,31 +139,53 @@ class BleHeartRate(HeartRateSource):
             except Exception:
                 pass
         self.bpm = None
-        self.status = "idle"
-        if addr:
-            self._wake.set()
+
+    async def _auto_pick(self) -> None:
+        """Background scan for any known band; connect to the strongest."""
+        known = self.known_bands()
+        try:
+            found = await self._discover(self.SCAN_FOR)
+        except Exception as e:
+            log.debug("background scan failed: %s", e)
+            return
+        unknown = [{"address": addr, "name": d.name or adv.local_name or "Heart rate monitor", "rssi": adv.rssi}
+                   for addr, (d, adv) in found.items() if addr not in known]
+        if unknown and self.on_unknown_bands:
+            self.on_unknown_bands(unknown)
+        nearby = [(adv.rssi or -999, addr) for addr, (_d, adv) in found.items() if addr in known]
+        if nearby and not self.address:
+            _rssi, addr = max(nearby)
+            self.address, self.device_name = addr, known[addr]
+            log.info("found known band %s (%s)", addr, known[addr])
 
     async def run(self) -> None:
-        """Connect to the saved band and reconnect whenever it drops."""
         from bleak import BleakClient
 
+        failures = 0
         while True:
             if not self.address:
                 self.status = "idle"
                 self._wake.clear()
-                await self._wake.wait()
-                continue
+                await self._auto_pick()
+                if not self.address:
+                    try:
+                        await asyncio.wait_for(self._wake.wait(), timeout=self.SCAN_EVERY)
+                    except asyncio.TimeoutError:
+                        pass
+                    continue
             address = self.address
             self.status = "connecting"
             disconnected = asyncio.Event()
             try:
-                client = BleakClient(address, disconnected_callback=lambda _c: disconnected.set(), timeout=15)
-                await client.connect()
+                async with self._scan_lock:
+                    client = BleakClient(address, disconnected_callback=lambda _c: disconnected.set(), timeout=15)
+                    await client.connect()
                 if address != self.address:          # changed while connecting
                     await client.disconnect()
                     continue
                 self._client = client
                 self.status = "connected"
+                failures = 0
                 if self.on_connected:
                     self.on_connected(address, self.device_name)
                 try:
@@ -154,11 +201,9 @@ class BleHeartRate(HeartRateSource):
 
                 await client.start_notify(HR_MEASUREMENT, handle)
                 self._wake.clear()
-                # Wait until the band drops or the user picks another band.
-                done, _ = await asyncio.wait(
-                    [asyncio.create_task(disconnected.wait()), asyncio.create_task(self._wake.wait())],
-                    return_when=asyncio.FIRST_COMPLETED)
-                for t in _:
+                waiters = [asyncio.create_task(disconnected.wait()), asyncio.create_task(self._wake.wait())]
+                _done, pending = await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
+                for t in pending:
                     t.cancel()
             except Exception as e:
                 log.info("band connection failed: %s", e)
@@ -170,27 +215,60 @@ class BleHeartRate(HeartRateSource):
                         pass
                     self._client = None
                 self.bpm = None
-            if self.address:
+            if self.address == address:
+                # Band dropped or out of range. Keep trying it during a workout; otherwise
+                # give up after a few tries so someone else's band can be picked up.
+                failures = 0 if self.pinned() else failures + 1
+                if failures >= self.GIVE_UP_AFTER:
+                    self.address = None
+                    failures = 0
+                    continue
                 self.status = "connecting"
-                await asyncio.sleep(3)   # band out of range or asleep: retry
+                await asyncio.sleep(2)
 
 
 class SimulatedHeartRate(HeartRateSource):
-    """Fake band for development: drifts between zones once per second."""
+    """Fake bands for development: drifts between zones once per second."""
 
-    def __init__(self) -> None:
+    BANDS = {"SIM:01": "OTbeat Core 1001 (simulated)", "SIM:02": "OTbeat Burn 2002 (simulated)"}
+
+    def __init__(self, on_connected: Callable[[str, str | None], None] | None = None,
+                 on_unknown_bands: Callable[[list[dict]], None] | None = None,
+                 known_bands: Callable[[], dict[str, str | None]] = dict) -> None:
         super().__init__()
+        self.on_connected = on_connected
+        self.on_unknown_bands = on_unknown_bands
+        self.known_bands = known_bands
+        self.address = "SIM:01"
         self.status = "connected"
-        self.device_name = "Simulated band"
+        self.device_name = self.BANDS[self.address]
         self.battery = 100
 
     async def scan(self, seconds: float = 6.0) -> list[dict]:
-        return [{"address": "SIM", "name": "Simulated band", "rssi": -40}]
+        return [{"address": a, "name": n, "rssi": -40 - i * 10} for i, (a, n) in enumerate(self.BANDS.items())]
+
+    async def connect(self, address: str, name: str | None = None) -> None:
+        self.address, self.device_name, self.status = address, name or self.BANDS.get(address), "connected"
+        if self.on_connected:
+            self.on_connected(address, self.device_name)
+
+    async def disconnect(self) -> None:
+        self.address, self.status, self.bpm = None, "idle", None
 
     async def run(self) -> None:
         t0 = time.monotonic()
+        if self.on_connected:
+            self.on_connected(self.address, self.device_name)
         while True:
             t = time.monotonic() - t0
+            if self.on_unknown_bands and int(t) % 5 == 0:   # pretend to hear bands nearby
+                known = self.known_bands()
+                new = [{"address": a, "name": n, "rssi": -50} for a, n in self.BANDS.items() if a not in known]
+                if new:
+                    self.on_unknown_bands(new)
+            if self.status != "connected":
+                await asyncio.sleep(1)
+                continue
             bpm = 128 + 30 * math.sin(t / 45) + 10 * math.sin(t / 9) + random.uniform(-2, 2)
             self._emit(int(bpm))
             await asyncio.sleep(1)

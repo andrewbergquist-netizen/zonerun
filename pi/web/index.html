@@ -19,6 +19,7 @@
   <!-- RUN -->
   <main id="view-run" class="view active">
     <section class="hr-card" id="hrCard">
+      <button class="who" id="who" title="Who's running?"><span id="whoName">Me</span> <span class="caret">&#9662;</span></button>
       <div class="hr-head" id="zoneLabel">Heart rate</div>
       <div class="ring-wrap">
         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
@@ -96,9 +97,43 @@
     </div>
   </main>
 
+  <!-- people sheets (shared by every tab) -->
+  <div class="sheet" id="whoSheet" hidden>
+    <div class="sheet-body">
+      <div class="sheet-title">Who's running?</div>
+      <div class="people-grid" id="whoGrid"></div>
+      <button class="wide" data-close>Close</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="registerSheet" hidden>
+    <div class="sheet-body">
+      <div class="sheet-title">New heart rate band found</div>
+      <p class="muted" id="registerBand">Band</p>
+      <p>Whose band is this?</p>
+      <div class="people-grid" id="registerGrid"></div>
+      <button class="wide" id="registerLater">Not now</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="personSheet" hidden>
+    <div class="sheet-body person-body">
+      <div class="sheet-title" id="personTitle">New person</div>
+      <div class="row person-fields">
+        <input id="personName" maxlength="40" placeholder="Name" autocomplete="off" spellcheck="false">
+        <div class="row stepper"><span>Age</span><button data-page="-1">&minus;</button><b id="personAge">40</b><button data-page="1">+</button></div>
+      </div>
+      <div class="osk" id="osk"></div>
+      <div class="row sheet-actions">
+        <button class="wide" data-close>Cancel</button>
+        <button class="wide primary" id="personSave">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- HISTORY -->
   <main id="view-history" class="view">
-    <div class="history-list" id="historyList"></div>
+    <div class="history-list"><div class="chips" id="historyFilter"></div><div id="historyList"></div></div>
     <div class="history-detail" id="historyDetail"><p class="muted">Pick a workout.</p></div>
   </main>
 
@@ -113,10 +148,21 @@
         <button id="forgetBand" class="danger">Forget</button>
       </div>
       <div id="bandList" class="band-list"></div>
-      <p class="muted small">Wear the band so it wakes up. Any Bluetooth heart rate monitor works. Disconnect it from other apps first.</p>
+      <p class="muted small">Tap a band to give it to the selected person. Wear the band so it wakes up. Any Bluetooth heart rate monitor works. Disconnect it from other apps first.</p>
     </div>
     <div class="card">
-      <h2>Max heart rate</h2>
+      <h2>People</h2>
+      <div class="chips" id="peopleChips"></div>
+      <p class="muted small">Tap a person to make them the runner. Their band connects and their workouts are kept separate.</p>
+      <div class="row">
+        <button id="addPerson">Add person</button>
+        <button id="renamePerson">Rename</button>
+        <button id="deletePerson" class="danger">Delete</button>
+      </div>
+      <p class="small" id="personBand">No band</p>
+    </div>
+    <div class="card">
+      <h2>Max heart rate for <span id="maxFor">Me</span></h2>
       <div class="row stepper"><span>Age</span><button data-age="-1">&minus;</button><b id="age">40</b><button data-age="1">+</button></div>
       <div class="row stepper"><span>Max HR override</span><button data-maxhr="-1">&minus;</button><b id="maxOverride">off</b><button data-maxhr="1">+</button><button id="clearMax">Use estimate</button></div>
       <p class="muted small">Using <b id="maxHrUsed">180</b> bpm. The estimate is 208 minus 0.7 times your age.</p>

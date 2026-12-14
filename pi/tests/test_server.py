@@ -13,12 +13,12 @@ def test_api_flow(tmp_path):
         assert c.post("/api/speed", json={"mph": 6}).json()["speed_mph"] == 6.0
         assert c.post("/api/incline", json={"delta": 0.5}).json()["incline_pct"] == 0.5
         s = c.post("/api/settings", json={"age": 30, "metric": True}).json()
-        assert s["max_hr"] == 187 and s["metric"] is True
+        assert s["profile"]["max_hr"] == 187 and s["metric"] is True
         assert c.post("/api/workout/start").json()["ok"]
         assert c.post("/api/workout/end").json()["saved_id"] is None  # under 30 s
         assert c.get("/api/workouts").json()["workouts"] == []
         assert c.get("/api/workouts/1").status_code == 404
-        assert c.post("/api/band/scan").json()["devices"][0]["name"] == "Simulated band"
+        assert "simulated" in c.post("/api/band/scan").json()["devices"][0]["name"]
         assert c.get("/api/info").json()["urls"]
         with c.websocket_connect("/ws") as ws:
             assert ws.receive_json()["type"] == "state"

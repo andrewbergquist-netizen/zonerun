@@ -9,9 +9,11 @@ let S = null;            // latest state from the Pi
 let metric = false;
 
 // ---------- helpers ----------
-const post = (url, body) => fetch(url, {
-  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+const send = (method, url, body) => fetch(url, {
+  method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
 }).then((r) => r.json());
+const post = (url, body) => send("POST", url, body);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function fmtDuration(sec) {
   sec = Math.floor(sec || 0);
@@ -71,6 +73,8 @@ function render() {
   $("ringFill").style.strokeDashoffset = RING_LEN * (1 - frac);
   $("time").textContent = fmtDuration(w.elapsed);
   const band = S.band;
+  $("whoName").textContent = S.profile ? S.profile.name : "Pick a runner";
+  $("who").disabled = w.state !== "idle";
   $("bandHint").textContent = band.status === "connected" ? (band.name || "Band connected")
     : band.status === "connecting" ? "Connecting to band…" : "Connect your band in Settings";
 
@@ -87,6 +91,7 @@ function render() {
   drawLive();
   renderActions(w.state);
   renderSettings();
+  renderPeople();
 }
 
 function renderZoneBar(bar, legend, secs, zones, current) {
@@ -224,9 +229,24 @@ window.addEventListener("resize", () => S && drawLive());
 
 // ---------- history ----------
 let selectedId = null;
+let historyPerson = null;   // null = everyone
 async function loadHistory() {
-  const data = await fetch("/api/workouts").then((r) => r.json());
+  const q = historyPerson ? `?profile_id=${historyPerson}` : "";
+  const data = await fetch("/api/workouts" + q).then((r) => r.json());
+  const people = S ? S.profiles : [];
+  const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
+  const f = $("historyFilter");
+  f.innerHTML = "";
+  if (people.length > 1) {
+    [{ id: null, name: "Everyone" }, ...people].forEach((p) => {
+      const c = document.createElement("button");
+      c.textContent = p.name; c.className = "chip" + (historyPerson === p.id ? " on" : "");
+      c.onclick = () => { historyPerson = p.id; selectedId = null; loadHistory(); };
+      f.appendChild(c);
+    });
+  }
   const list = $("historyList");
+  if (!data.workouts.some((w) => w.id === selectedId)) selectedId = null;
   const wk = data.week;
   list.innerHTML = `<div class="card week"><b>Last 7 days</b><div class="muted">${wk.count} workouts · ` +
     `${fmtDist(wk.distance_miles)} ${metric ? "km" : "mi"} · ${fmtDuration(wk.duration)} · ` +
@@ -238,6 +258,7 @@ async function loadHistory() {
     const d = new Date(w.start);
     b.innerHTML = `<div class="when">${d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} ` +
       `${d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>` +
+      `${people.length > 1 && !historyPerson && names[w.profile_id] ? `<div class="who-tag">${esc(names[w.profile_id])}</div>` : ""}` +
       `<div class="meta">${fmtDuration(w.duration)} · ${fmtDist(w.distance_miles)} ${metric ? "km" : "mi"}` +
       `${w.avg_bpm ? " · " + w.avg_bpm + " bpm avg" : ""}</div>`;
     b.onclick = () => { selectedId = w.id; loadHistory(); showWorkout(w.id); };
@@ -246,7 +267,7 @@ async function loadHistory() {
   if (!selectedId && data.workouts.length) { selectedId = data.workouts[0].id; showWorkout(selectedId); loadHistoryMarks(); }
 }
 function loadHistoryMarks() {
-  document.querySelectorAll(".history-list .item").forEach((el, i) => el.classList.toggle("sel", i === 0));
+  document.querySelectorAll("#historyList .item").forEach((el, i) => el.classList.toggle("sel", i === 0));
 }
 
 async function showWorkout(id) {
@@ -326,10 +347,11 @@ function drawDetail(c, w, zones) {
 
 // ---------- settings ----------
 function renderSettings() {
-  const st = S.settings;
-  $("age").textContent = st.age;
-  $("maxOverride").textContent = st.max_hr_override > 0 ? st.max_hr_override : "off";
-  $("maxHrUsed").textContent = st.max_hr;
+  const p = S.profile || { age: 40, max_hr_override: 0, max_hr: S.max_hr, name: "" };
+  $("age").textContent = p.age;
+  $("maxOverride").textContent = p.max_hr_override > 0 ? p.max_hr_override : "off";
+  $("maxHrUsed").textContent = p.max_hr;
+  $("maxFor").textContent = p.name || "this person";
   $("zoneTable").innerHTML = S.zones.map((z) =>
     `<i style="background:${z.color}"></i><span>Zone ${z.number}, ${z.name}</span><b>${z.low}${z.high ? "–" + z.high : "+"}</b>`).join("");
   const b = S.band;
@@ -338,9 +360,9 @@ function renderSettings() {
     : b.status === "unavailable" ? "Bluetooth is off or unavailable" : "Not connected";
 }
 document.querySelectorAll("[data-age]").forEach((b) => b.addEventListener("click", () =>
-  post("/api/settings", { age: S.settings.age + parseInt(b.dataset.age, 10) })));
+  post("/api/settings", { age: S.profile.age + parseInt(b.dataset.age, 10) })));
 document.querySelectorAll("[data-maxhr]").forEach((b) => b.addEventListener("click", () => {
-  const cur = S.settings.max_hr_override > 0 ? S.settings.max_hr_override : S.settings.estimated_max_hr;
+  const cur = S.profile.max_hr_override > 0 ? S.profile.max_hr_override : S.profile.estimated_max_hr;
   post("/api/settings", { max_hr_override: cur + parseInt(b.dataset.maxhr, 10) });
 }));
 $("clearMax").onclick = () => post("/api/settings", { max_hr_override: 0 });
@@ -353,13 +375,174 @@ $("scanBand").onclick = async () => {
   $("bandList").innerHTML = devices.length ? "" : '<p class="muted">No bands found. Wear it and try again.</p>';
   devices.forEach((d) => {
     const btn = document.createElement("button");
-    btn.textContent = `${d.name}${d.address === S.settings.band_address ? " (last used)" : ""}`;
-    btn.onclick = () => { post("/api/band/connect", { address: d.address, name: d.name }); $("bandList").innerHTML = ""; };
+    const owner = S.profiles.find((p) => p.band_address === d.address);
+    btn.textContent = `${d.name}${owner ? ` (${owner.name}'s)` : ""}`;
+    btn.onclick = () => {
+      $("bandList").innerHTML = "";
+      // While idle, a tapped band becomes the selected person's band.
+      if (S.workout.state === "idle" && S.profile) post("/api/bands/register", { address: d.address, name: d.name, profile_id: S.profile.id });
+      else post("/api/band/connect", { address: d.address, name: d.name });
+    };
     $("bandList").appendChild(btn);
   });
 };
 $("disconnectBand").onclick = () => post("/api/band/disconnect");
 $("forgetBand").onclick = () => post("/api/band/disconnect", { forget: true });
+
+// ---------- people ----------
+// Who's running, new-band registration, and the person editor.
+let peopleKey = "";
+let registerDismissed = new Set();   // bands this screen was told "not now" for
+let registering = null;              // the band being registered
+let personMode = null;               // {kind: "new" | "rename" | "newForBand", band?}
+
+const openSheets = () => [...document.querySelectorAll(".sheet")].some((s) => !s.hidden);
+
+function personButtons(grid, onPick, withNew, label, swapping) {
+  grid.innerHTML = "";
+  S.profiles.forEach((p) => {
+    const b = document.createElement("button");
+    b.className = "person" + (S.profile && p.id === S.profile.id ? " on" : "");
+    b.innerHTML = `<b>${esc(p.name)}</b><small>${p.band_name ? (swapping ? "Replaces " : "") + esc(p.band_name) : "No band yet"}</small>`;
+    b.onclick = () => onPick(p);
+    grid.appendChild(b);
+  });
+  if (withNew) {
+    const b = document.createElement("button");
+    b.className = "person add";
+    b.innerHTML = `<b>+ ${label || "New person"}</b><small>Add someone</small>`;
+    b.onclick = withNew;
+    grid.appendChild(b);
+  }
+}
+
+function renderPeople() {
+  const key = JSON.stringify([S.profiles, S.profile && S.profile.id]);
+  if (key !== peopleKey) {
+    peopleKey = key;
+    const chips = $("peopleChips");
+    chips.innerHTML = "";
+    S.profiles.forEach((p) => {
+      const c = document.createElement("button");
+      c.className = "chip" + (S.profile && p.id === S.profile.id ? " on" : "");
+      c.textContent = p.name;
+      c.onclick = () => activate(p.id);
+      chips.appendChild(c);
+    });
+    const p = S.profile;
+    $("personBand").innerHTML = p && p.band_name ? `Band: <b>${esc(p.band_name)}</b>` : `<span class="muted">No band yet. Use Find my band below.</span>`;
+    $("deletePerson").disabled = S.profiles.length < 2;
+    $("deletePerson").textContent = "Delete";
+  }
+  // Pop the registration sheet when a band nobody owns shows up (only between workouts).
+  const fresh = (S.new_bands || []).filter((b) => !registerDismissed.has(b.address));
+  if (S.workout.state === "idle" && fresh.length && !openSheets()) showRegister(fresh[0]);
+  if (registering && !$("registerSheet").hidden && S.workout.state !== "idle") $("registerSheet").hidden = true;
+}
+
+async function activate(id) {
+  if (S.workout.state !== "idle") return;
+  await post(`/api/profiles/${id}/activate`);
+}
+
+$("who").onclick = () => {
+  if (S.workout.state !== "idle") return;
+  personButtons($("whoGrid"), (p) => { $("whoSheet").hidden = true; activate(p.id); },
+    () => { $("whoSheet").hidden = true; openPerson({ kind: "new" }); });
+  $("whoSheet").hidden = false;
+};
+
+function showRegister(band) {
+  registering = band;
+  $("registerBand").textContent = band.name + (band.rssi != null ? ` · signal ${band.rssi} dBm` : "");
+  personButtons($("registerGrid"), async (p) => {
+    $("registerSheet").hidden = true;
+    await post("/api/bands/register", { address: band.address, name: band.name, profile_id: p.id });
+  }, () => { $("registerSheet").hidden = true; openPerson({ kind: "newForBand", band }); }, "New person", true);
+  $("registerSheet").hidden = false;
+}
+$("registerLater").onclick = () => {
+  $("registerSheet").hidden = true;
+  if (registering) { registerDismissed.add(registering.address); post("/api/bands/ignore", { address: registering.address }); }
+};
+
+// person editor with an on-screen keyboard (the kiosk has no keyboard)
+let personAge = 40;
+function openPerson(mode) {
+  personMode = mode;
+  const renaming = mode.kind === "rename";
+  $("personTitle").textContent = renaming ? "Rename" : mode.kind === "newForBand" ? `Who wears ${mode.band.name}?` : "New person";
+  $("personName").value = renaming ? S.profile.name : "";
+  personAge = renaming ? S.profile.age : 40;
+  $("personAge").textContent = personAge;
+  document.querySelector(".person-fields .stepper").hidden = renaming;
+  $("personSheet").hidden = false;
+  if (!kiosk) $("personName").focus();
+}
+document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => {
+  personAge = Math.max(10, Math.min(100, personAge + parseInt(b.dataset.page, 10)));
+  $("personAge").textContent = personAge;
+}));
+$("personSave").onclick = async () => {
+  const name = $("personName").value.trim();
+  if (!name) { $("personName").classList.add("need"); return; }
+  $("personName").classList.remove("need");
+  $("personSheet").hidden = true;
+  const m = personMode;
+  if (m.kind === "rename") await send("PATCH", `/api/profiles/${S.profile.id}`, { name });
+  else if (m.kind === "newForBand") await post("/api/bands/register", { address: m.band.address, name: m.band.name, new_person: { name, age: personAge } });
+  else await post("/api/profiles", { name, age: personAge });
+};
+$("addPerson").onclick = () => openPerson({ kind: "new" });
+$("renamePerson").onclick = () => S.profile && openPerson({ kind: "rename" });
+let personDeleteArmed = 0;
+$("deletePerson").onclick = async () => {
+  if (!S.profile || S.profiles.length < 2) return;
+  if (Date.now() - personDeleteArmed > 3000) {
+    personDeleteArmed = Date.now();
+    $("deletePerson").textContent = `Tap again to delete ${S.profile.name}`;
+    setTimeout(() => { $("deletePerson").textContent = "Delete"; }, 3000);
+    return;
+  }
+  personDeleteArmed = 0;
+  await send("DELETE", `/api/profiles/${S.profile.id}`);
+};
+
+// On the Pi's own screen there is no keyboard, so draw one. Phones use their own.
+const kiosk = ["localhost", "127.0.0.1"].includes(location.hostname) || new URLSearchParams(location.search).has("kiosk");
+function buildKeyboard() {
+  const osk = $("osk");
+  if (!kiosk) { osk.hidden = true; return; }
+  $("personName").setAttribute("inputmode", "none");
+  let shift = true;
+  const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  const input = $("personName");
+  const type = (t) => { input.value = (input.value + t).slice(0, 40); if (shift && t.trim()) { shift = false; draw(); } };
+  function draw() {
+    osk.innerHTML = "";
+    rows.forEach((r, i) => {
+      const row = document.createElement("div");
+      row.className = "osk-row";
+      if (i === 3) row.appendChild(key(shift ? "⇧" : "⇪", () => { shift = !shift; draw(); }, "wide-key"));
+      [...r].forEach((ch) => { const c = shift ? ch.toUpperCase() : ch; row.appendChild(key(c, () => type(c))); });
+      if (i === 3) row.appendChild(key("⌫", () => { input.value = input.value.slice(0, -1); }, "wide-key"));
+      osk.appendChild(row);
+    });
+    const last = document.createElement("div");
+    last.className = "osk-row";
+    last.appendChild(key("-", () => type("-")));
+    last.appendChild(key("space", () => type(" "), "space"));
+    last.appendChild(key("'", () => type("'")));
+    osk.appendChild(last);
+  }
+  const key = (label, fn, cls) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = "key " + (cls || "");
+    b.onclick = fn;
+    return b;
+  };
+  draw();
+}
 
 async function loadInfo() {
   try {
@@ -369,4 +552,5 @@ async function loadInfo() {
 }
 
 setUnits();
+buildKeyboard();
 connect();
