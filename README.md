@@ -5,8 +5,8 @@ A treadmill display that runs on a Raspberry Pi 5 with a 7-inch touch screen. It
 - **Heart rate card**: percent of max heart rate in a ring, bpm, and workout time. The card takes on the current zone's color.
 - **Live graph**: the last 2 minutes of heart rate (white) and speed (red) over color bands for the five zones. The newest reading is on the left.
 - **Time in zones**: a condensed bar.
-- **Stats**: distance, pace, average pace, speed, incline and elevation.
-- **Speed and incline**: big plus and minus buttons. Tap the number for one-tap presets. Set them to match the console. Live treadmill data comes later.
+- **Stats**: distance, pace, average pace, speed, incline, elevation and calories.
+- **Calories**: on the moving belt, the ACSM treadmill equations (speed, incline and weight). Without belt speed, the Keytel heart rate equations (heart rate, weight, age and sex). Set weight and sex per person in Settings.
 - **More than one runner**: each person has a name, age (or a max heart rate override) and their own band. When a band connects, ZoneRun switches to its owner. When a band nobody owns shows up, a screen asks whose it is: pick someone or add a new person (the Pi screen shows an on-screen keyboard). Tap the name chip on the heart rate card to change runners between workouts. History can be filtered by person.
 - **Exit**: Settings has an **Exit to desktop** button on the Pi's screen (tap twice). Tap the ZoneRun icon on the desktop to open it again.
 - **History**: past workouts with charts, and downloads in TCX (Strava, Garmin Connect, most fitness apps) or CSV.

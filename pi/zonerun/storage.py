@@ -32,11 +32,13 @@ CREATE TABLE IF NOT EXISTS profiles (
     age INTEGER NOT NULL DEFAULT 40,
     max_hr_override INTEGER NOT NULL DEFAULT 0,
     band_address TEXT,
-    band_name TEXT
+    band_name TEXT,
+    weight_kg REAL NOT NULL DEFAULT 75,
+    sex TEXT NOT NULL DEFAULT ''
 );
 """
 
-PROFILE_FIELDS = ("name", "age", "max_hr_override", "band_address", "band_name")
+PROFILE_FIELDS = ("name", "age", "max_hr_override", "band_address", "band_name", "weight_kg", "sex")
 
 
 class Storage:
@@ -48,15 +50,22 @@ class Storage:
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(workouts)")}
         if "profile_id" not in cols:   # history from before profiles existed
             self.db.execute("ALTER TABLE workouts ADD COLUMN profile_id INTEGER")
-            self.db.commit()
+        if "calories" not in cols:
+            self.db.execute("ALTER TABLE workouts ADD COLUMN calories REAL")
+        pcols = {r["name"] for r in self.db.execute("PRAGMA table_info(profiles)")}
+        if "weight_kg" not in pcols:
+            self.db.execute("ALTER TABLE profiles ADD COLUMN weight_kg REAL NOT NULL DEFAULT 75")
+        if "sex" not in pcols:
+            self.db.execute("ALTER TABLE profiles ADD COLUMN sex TEXT NOT NULL DEFAULT ''")
+        self.db.commit()
 
     def save(self, w: FinishedWorkout, profile_id: int | None = None) -> int:
         cur = self.db.execute(
             "INSERT INTO workouts (start, end, duration, distance_miles, elevation_feet, avg_bpm, max_bpm,"
-            " zone_seconds, max_hr, samples, profile_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            " zone_seconds, max_hr, samples, profile_id, calories) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (w.start.isoformat(), w.end.isoformat(), w.duration, w.distance_miles, w.elevation_feet,
              w.avg_bpm, w.max_bpm, json.dumps(w.zone_seconds), w.max_hr,
-             json.dumps([asdict(s) for s in w.samples]), profile_id))
+             json.dumps([asdict(s) for s in w.samples]), profile_id, w.calories))
         self.db.commit()
         return int(cur.lastrowid)
 
@@ -67,14 +76,14 @@ class Storage:
             "distance_miles": row["distance_miles"], "elevation_feet": row["elevation_feet"],
             "avg_bpm": row["avg_bpm"], "max_bpm": row["max_bpm"],
             "zone_seconds": json.loads(row["zone_seconds"]), "max_hr": row["max_hr"],
-            "profile_id": row["profile_id"],
+            "profile_id": row["profile_id"], "calories": row["calories"],
         }
 
     def list(self, limit: int = 200, profile_id: int | None = None) -> list[dict]:
         where, args = ("WHERE profile_id = ?", [profile_id]) if profile_id else ("", [])
         rows = self.db.execute(
             "SELECT id, start, end, duration, distance_miles, elevation_feet, avg_bpm, max_bpm, zone_seconds, max_hr,"
-            f" profile_id FROM workouts {where} ORDER BY start DESC LIMIT ?", (*args, limit)).fetchall()
+            f" profile_id, calories FROM workouts {where} ORDER BY start DESC LIMIT ?", (*args, limit)).fetchall()
         return [self._summary(r) for r in rows]
 
     def get(self, workout_id: int) -> dict | None:
@@ -93,7 +102,7 @@ class Storage:
     def week_totals(self, now: datetime | None = None, profile_id: int | None = None) -> dict:
         now = now or datetime.now(timezone.utc)
         since = (now - timedelta(days=7)).isoformat()
-        sql = "SELECT duration, distance_miles, zone_seconds FROM workouts WHERE start >= ?"
+        sql = "SELECT duration, distance_miles, zone_seconds, calories FROM workouts WHERE start >= ?"
         args: list = [since]
         if profile_id:
             sql += " AND profile_id = ?"
@@ -103,7 +112,8 @@ class Storage:
         return {"count": len(rows),
                 "duration": sum(r["duration"] for r in rows),
                 "distance_miles": sum(r["distance_miles"] for r in rows),
-                "hard_seconds": hard}
+                "hard_seconds": hard,
+                "calories": round(sum(r["calories"] or 0 for r in rows))}
 
 
     # ---- people -------------------------------------------------------------
@@ -146,13 +156,18 @@ class Storage:
             p["age"] = clamp_age(changes["age"])
         if "max_hr_override" in changes:
             p["max_hr_override"] = clamp_max(changes["max_hr_override"])
+        if "weight_kg" in changes:
+            p["weight_kg"] = clamp_weight(changes["weight_kg"])
+        if "sex" in changes:
+            p["sex"] = changes["sex"] if changes["sex"] in ("male", "female") else ""
         for k in ("band_address", "band_name"):
             if k in changes:
                 p[k] = changes[k] or None
         if p["band_address"]:   # a band belongs to one person
             self.db.execute("UPDATE profiles SET band_address = NULL, band_name = NULL"
                             " WHERE band_address = ? AND id != ?", (p["band_address"], profile_id))
-        self.db.execute("UPDATE profiles SET name=?, age=?, max_hr_override=?, band_address=?, band_name=?"
+        self.db.execute("UPDATE profiles SET name=?, age=?, max_hr_override=?, band_address=?, band_name=?,"
+                        " weight_kg=?, sex=?"
                         " WHERE id=?", (*(p[k] for k in PROFILE_FIELDS), profile_id))
         self.db.commit()
         return self.profile(profile_id)
@@ -176,6 +191,10 @@ def clean_name(name) -> str:
 
 def clamp_age(age) -> int:
     return max(10, min(100, int(age)))
+
+
+def clamp_weight(v) -> float:
+    return round(max(30.0, min(250.0, float(v))), 1)
 
 
 def clamp_max(v) -> int:

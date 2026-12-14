@@ -51,6 +51,7 @@
         <div class="tile"><label>Speed</label><b id="speedTile">0.0</b><small class="speedUnit">mph</small></div>
         <div class="tile"><label>Incline</label><b id="inclineTile">0.0</b><small>%</small></div>
         <div class="tile"><label>Elevation</label><b id="elevation">0</b><small id="elevUnit">ft</small></div>
+        <div class="tile"><label>Calories</label><b id="calories">0</b><small>kcal</small></div>
       </div>
 
       <div class="card chart-card">
@@ -70,29 +71,8 @@
     </section>
 
     <footer class="controls">
-      <div class="adjust">
-        <label>Speed <span class="speedUnit">mph</span></label>
-        <button class="step" data-speed="-0.1">&minus;</button>
-        <button class="value" id="speedValue" data-presets="speed">0.0</button>
-        <button class="step" data-speed="0.1">+</button>
-      </div>
-      <div class="adjust">
-        <label>Incline %</label>
-        <button class="step" data-incline="-0.5">&minus;</button>
-        <button class="value" id="inclineValue" data-presets="incline">0.0</button>
-        <button class="step" data-incline="0.5">+</button>
-      </div>
-      <div class="belt-note" id="beltNote" hidden>Speed and incline<br>from treadmill</div>
       <div class="actions" id="actions"></div>
     </footer>
-
-    <div class="sheet" id="presetSheet" hidden>
-      <div class="sheet-body">
-        <div class="sheet-title" id="presetTitle">Speed</div>
-        <div class="preset-grid" id="presetGrid"></div>
-        <button class="wide" data-close>Close</button>
-      </div>
-    </div>
 
     <div class="sheet" id="endSheet" hidden>
       <div class="sheet-body">
@@ -128,7 +108,11 @@
       <div class="sheet-title" id="personTitle">New person</div>
       <div class="row person-fields">
         <input id="personName" maxlength="40" placeholder="Name" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row person-body-fields" id="personBody">
         <div class="row stepper"><span>Age</span><button data-page="-1">&minus;</button><b id="personAge">40</b><button data-page="1">+</button></div>
+        <div class="row stepper"><span>Weight</span><button data-pweight="-1">&minus;</button><b id="personWeight">165</b><button data-pweight="1">+</button><small class="weightUnit">lb</small></div>
+        <div class="row sex-row" id="personSex"><button data-psex="male">Male</button><button data-psex="female">Female</button><button data-psex="">Not set</button></div>
       </div>
       <div class="osk" id="osk"></div>
       <div class="row sheet-actions">
@@ -169,10 +153,12 @@
       <p class="small" id="personBand">No band</p>
     </div>
     <div class="card">
-      <h2>Max heart rate for <span id="maxFor">Me</span></h2>
+      <h2>Heart rate and calories for <span id="maxFor">Me</span></h2>
+      <div class="row stepper"><span>Weight</span><button data-weight="-1">&minus;</button><b id="weight">165</b><button data-weight="1">+</button><small class="weightUnit">lb</small></div>
+      <div class="row sex-row" id="sexRow"><span>Sex</span><button data-sex="male">Male</button><button data-sex="female">Female</button><button data-sex="">Not set</button></div>
       <div class="row stepper"><span>Age</span><button data-age="-1">&minus;</button><b id="age">40</b><button data-age="1">+</button></div>
       <div class="row stepper"><span>Max HR override</span><button data-maxhr="-1">&minus;</button><b id="maxOverride">off</b><button data-maxhr="1">+</button><button id="clearMax">Use estimate</button></div>
-      <p class="muted small">Using <b id="maxHrUsed">180</b> bpm. The estimate is 208 minus 0.7 times your age.</p>
+      <p class="muted small">Using <b id="maxHrUsed">180</b> bpm. The estimate is 208 minus 0.7 times your age. Weight, sex and age set the calorie count.</p>
       <div id="zoneTable" class="zone-table"></div>
     </div>
     <div class="card">

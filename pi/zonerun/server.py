@@ -143,6 +143,9 @@ class ZoneRun:
             np = new_person or {}
             profile_id = self.storage.add_profile(np.get("name", ""), np.get("age", 40),
                                                   np.get("max_hr_override", 0))["id"]
+            extra = {k: np[k] for k in ("weight_kg", "sex") if k in np}
+            if extra:
+                self.storage.update_profile(profile_id, extra)
         p = self.storage.update_profile(profile_id, {"band_address": address, "band_name": name})
         self.new_bands.pop(address, None)
         await self.activate(profile_id)
@@ -211,7 +214,7 @@ class ZoneRun:
         self.last_saved_id = None
         active = self.active_profile
         self.run_profile_id = active["id"] if active else None
-        self.engine.start(self.max_hr)
+        self.engine.start(self.max_hr, active)
 
     def follow_treadmill(self, now: float | None = None) -> None:
         """Copy the belt's speed and incline, start when the belt starts, pause when it stops."""
@@ -391,7 +394,7 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
     async def update_settings(body: dict = Body(...)):
         zr.settings.update(body)
         # age and max heart rate belong to whoever is selected
-        person = {k: body[k] for k in ("age", "max_hr_override", "name") if k in body}
+        person = {k: body[k] for k in ("age", "max_hr_override", "name", "weight_kg", "sex") if k in body}
         active = zr.active_profile
         if person and active:
             zr.storage.update_profile(active["id"], person)
@@ -407,6 +410,9 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
     @app.post("/api/profiles")
     async def add_profile(body: dict = Body(...)):
         p = zr.storage.add_profile(body.get("name", ""), body.get("age", 40), body.get("max_hr_override", 0))
+        body_fields = {k: body[k] for k in ("weight_kg", "sex") if k in body}
+        if body_fields:
+            p = zr.storage.update_profile(p["id"], body_fields)
         if body.get("activate", True) and zr.engine.state == "idle":
             await zr.activate(p["id"])
         await zr.broadcast()

@@ -42,7 +42,7 @@ def to_tcx(w: dict) -> str:
         f'      <Lap StartTime="{_iso(start)}">',
         f"        <TotalTimeSeconds>{w['duration']:.0f}</TotalTimeSeconds>",
         f"        <DistanceMeters>{w['distance_miles'] * METERS_PER_MILE:.1f}</DistanceMeters>",
-        "        <Calories>0</Calories>",
+        f"        <Calories>{round(w.get('calories') or 0)}</Calories>",
     ]
     if w.get("avg_bpm"):
         lines.append(f"        <AverageHeartRateBpm><Value>{w['avg_bpm']}</Value></AverageHeartRateBpm>")

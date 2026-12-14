@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
 
+from .calories import kcal_per_min
 from .zones import zone_for
 
 MAX_SPEED_MPH = 12.5
@@ -39,6 +40,7 @@ class FinishedWorkout:
     max_bpm: int | None
     zone_seconds: list[float]
     max_hr: int
+    calories: float = 0.0
     samples: list[Sample] = field(default_factory=list)
 
 
@@ -51,6 +53,7 @@ class WorkoutEngine:
         self.speed_mph = 0.0
         self.incline_pct = 0.0
         self.max_hr = 180
+        self.body: dict = {}         # weight_kg, age, sex of whoever is running
         self.bpm: int | None = None
         # rolling (monotonic time, value) pairs for the live graph
         self.recent_hr: deque[tuple[float, int]] = deque()
@@ -63,6 +66,7 @@ class WorkoutEngine:
         self.distance_miles = 0.0
         self.elevation_feet = 0.0
         self.zone_seconds = [0.0] * 5
+        self.calories = 0.0
         self.samples: list[Sample] = []
         self._bpm_total = 0
         self._bpm_count = 0
@@ -79,12 +83,13 @@ class WorkoutEngine:
     def set_incline(self, pct: float) -> None:
         self.incline_pct = round(min(max(pct, MIN_INCLINE), MAX_INCLINE) * 2) / 2
 
-    def start(self, max_hr: int) -> None:
+    def start(self, max_hr: int, body: dict | None = None) -> None:
         if self.state != "idle":
             return
         self._reset_totals()
         self.recent_speed.clear()
         self.max_hr = max_hr
+        self.body = body or {}
         self.start_wall = self.wall_clock()
         self.state = "running"
         self._last_tick = self.clock()
@@ -121,6 +126,7 @@ class WorkoutEngine:
             max_bpm=self._bpm_max or None,
             zone_seconds=list(self.zone_seconds),
             max_hr=self.max_hr,
+            calories=round(self.calories, 1),
             samples=list(self.samples),
         )
 
@@ -153,6 +159,7 @@ class WorkoutEngine:
         self.elapsed += dt
         miles = self.speed_mph * dt / 3600
         self.distance_miles += miles
+        self.calories += kcal_per_min(self.speed_mph, self.incline_pct, self.bpm, self.body) * dt / 60
         if self.incline_pct > 0:
             self.elevation_feet += miles * 5280 * self.incline_pct / 100
         if self.bpm:
@@ -190,6 +197,7 @@ class WorkoutEngine:
             "incline_pct": self.incline_pct,
             "distance_miles": self.distance_miles,
             "elevation_feet": self.elevation_feet,
+            "calories": self.calories,
             "pace_s_per_mile": self.pace_seconds_per_mile(),
             "avg_pace_s_per_mile": self.avg_pace_seconds_per_mile(),
             "zone_seconds": self.zone_seconds,

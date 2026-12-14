@@ -32,6 +32,11 @@ function fmtPace(spm) {
   const v = Math.round(metric ? spm / KM : spm);
   return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
 }
+// Weight is stored in kg; shown and stepped in whole pounds or half kilos.
+const LB = 2.20462;
+const fmtWeight = (kg) => (metric ? (Math.round((kg || 75) * 2) / 2).toFixed(1) : Math.round((kg || 75) * LB));
+const stepWeight = (kg, dir) => metric ? Math.round(((kg || 75) + dir * 0.5) * 2) / 2
+  : (Math.round((kg || 75) * LB) + dir) / LB;
 const fmtElev = (ft) => Math.round(metric ? ft * 0.3048 : ft);
 const zoneColor = (n) => (S && n ? S.zones[n - 1].color : null);
 
@@ -40,6 +45,7 @@ function setUnits() {
   document.querySelectorAll(".paceUnit").forEach((e) => (e.textContent = metric ? "/km" : "/mi"));
   $("distanceUnit").textContent = metric ? "km" : "mi";
   $("elevUnit").textContent = metric ? "m" : "ft";
+  document.querySelectorAll(".weightUnit").forEach((e) => (e.textContent = metric ? "kg" : "lb"));
   $("unitMi").classList.toggle("on", !metric);
   $("unitKm").classList.toggle("on", metric);
 }
@@ -94,16 +100,13 @@ function render() {
   $("distance").textContent = fmtDist(w.distance_miles);
   $("pace").textContent = fmtPace(w.pace_s_per_mile);
   $("avgPace").textContent = fmtPace(w.avg_pace_s_per_mile);
-  $("speedTile").textContent = $("speedValue").textContent = fmtSpeed(w.speed_mph);
-  $("inclineTile").textContent = $("inclineValue").textContent = w.incline_pct.toFixed(1);
+  $("speedTile").textContent = fmtSpeed(w.speed_mph);
+  $("inclineTile").textContent = w.incline_pct.toFixed(1);
+  $("calories").textContent = Math.round(w.calories || 0);
   $("elevation").textContent = fmtElev(w.elevation_feet);
 
   renderZoneBar($("zoneBar"), $("zoneLegend"), w.zone_seconds, S.zones, S.zone);
   $("zoneTotal").textContent = Math.round(w.zone_seconds.reduce((a, b) => a + b, 0) / 60) + " min";
-  const tm = S.treadmill || {};
-  const fromBelt = tm.speed_mph != null;
-  document.querySelectorAll(".controls .adjust button").forEach((b) => (b.disabled = fromBelt));
-  $("beltNote").hidden = !fromBelt;
   drawLive();
   renderActions(w.state);
   renderSettings();
@@ -132,28 +135,6 @@ function renderActions(state) {
   if (state !== "idle") btn("End", "danger", () => { $("endSheet").hidden = false; });
 }
 
-document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () =>
-  post("/api/speed", { delta: parseFloat(b.dataset.speed) / (metric ? KM : 1) })));
-document.querySelectorAll("[data-incline]").forEach((b) => b.addEventListener("click", () =>
-  post("/api/incline", { delta: parseFloat(b.dataset.incline) })));
-
-// Tap the speed or incline number for one-tap presets.
-document.querySelectorAll("[data-presets]").forEach((b) => b.addEventListener("click", () => {
-  const kind = b.dataset.presets;
-  const list = kind === "speed" ? S.settings.speed_presets : S.settings.incline_presets;
-  $("presetTitle").textContent = kind === "speed" ? `Speed (${metric ? "km/h" : "mph"})` : "Incline (%)";
-  $("presetGrid").innerHTML = "";
-  list.forEach((v) => {
-    const p = document.createElement("button");
-    p.textContent = kind === "speed" && metric ? (v * KM).toFixed(1) : v;
-    p.onclick = () => {
-      post(kind === "speed" ? "/api/speed" : "/api/incline", kind === "speed" ? { mph: v } : { pct: v });
-      $("presetSheet").hidden = true;
-    };
-    $("presetGrid").appendChild(p);
-  });
-  $("presetSheet").hidden = false;
-}));
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => {
   b.closest(".sheet").hidden = true;
 }));
@@ -300,7 +281,7 @@ async function loadHistory() {
   const wk = data.week;
   list.innerHTML = `<div class="card week"><b>Last 7 days</b><div class="muted">${wk.count} workouts · ` +
     `${fmtDist(wk.distance_miles)} ${metric ? "km" : "mi"} · ${fmtDuration(wk.duration)} · ` +
-    `${Math.round(wk.hard_seconds / 60)} min in zones 4–5</div></div>`;
+    `${Math.round(wk.hard_seconds / 60)} min in zones 4–5 · ${wk.calories || 0} kcal</div></div>`;
   if (!data.workouts.length) list.innerHTML += `<p class="muted">No workouts yet. Finished runs show up here.</p>`;
   data.workouts.forEach((w) => {
     const b = document.createElement("button");
@@ -334,6 +315,7 @@ async function showWorkout(id) {
       ${tile("Elevation", fmtElev(w.elevation_feet), metric ? "m" : "ft")}
       ${tile("Avg HR", w.avg_bpm ?? "--", "bpm")}
       ${tile("Max HR", w.max_bpm ?? "--", "bpm")}
+      ${tile("Calories", w.calories != null ? Math.round(w.calories) : "--", "kcal")}
     </div>
     <div class="card zone-card"><div class="zone-head"><span>Time in zones</span></div>
       <div class="zone-bar" id="dZoneBar"></div><div class="zone-legend" id="dZoneLegend"></div></div>
@@ -402,14 +384,16 @@ function renderSettings() {
   $("maxOverride").textContent = p.max_hr_override > 0 ? p.max_hr_override : "off";
   $("maxHrUsed").textContent = p.max_hr;
   $("maxFor").textContent = p.name || "this person";
+  $("weight").textContent = fmtWeight(p.weight_kg);
+  document.querySelectorAll("#sexRow [data-sex]").forEach((b) => b.classList.toggle("on", b.dataset.sex === (p.sex || "")));
   $("zoneTable").innerHTML = S.zones.map((z) =>
     `<i style="background:${z.color}"></i><span>Zone ${z.number}, ${z.name}</span><b>${z.low}${z.high ? "–" + z.high : "+"}</b>`).join("");
   const tm = S.treadmill || {};
   $("treadmillStatus").textContent = tm.speed_mph != null
     ? `Connected · ${fmtSpeed(tm.speed_mph)} ${metric ? "km/h" : "mph"} · ${tm.incline_pct.toFixed(1)}% · ${tm.mode}`
-    : { simulated: "Simulator: use the buttons on the Run screen", locked: "Found, unlocking…",
+    : { simulated: "Simulator (no treadmill)", locked: "Found, unlocking…",
         "no answer": "Found, but it isn't answering", "no permission": "Found, but no permission. Run deploy/update.sh and reboot" }[tm.status]
-      || "Not connected. Using the buttons on the Run screen";
+      || "Not connected. Speed and distance stay at 0 until it is.";
   const b = S.band;
   $("bandStatus").textContent = b.status === "connected" ? `Connected to ${b.name || "band"}${b.battery != null ? ` · battery ${b.battery}%` : ""}`
     : b.status === "connecting" ? `Connecting to ${b.name || "band"}…` : b.status === "scanning" ? "Looking for bands…"
@@ -421,6 +405,10 @@ document.querySelectorAll("[data-maxhr]").forEach((b) => b.addEventListener("cli
   const cur = S.profile.max_hr_override > 0 ? S.profile.max_hr_override : S.profile.estimated_max_hr;
   post("/api/settings", { max_hr_override: cur + parseInt(b.dataset.maxhr, 10) });
 }));
+document.querySelectorAll("[data-weight]").forEach((b) => b.addEventListener("click", () =>
+  post("/api/settings", { weight_kg: stepWeight(S.profile.weight_kg, parseInt(b.dataset.weight, 10)) })));
+document.querySelectorAll("[data-sex]").forEach((b) => b.addEventListener("click", () =>
+  post("/api/settings", { sex: b.dataset.sex })));
 $("clearMax").onclick = () => post("/api/settings", { max_hr_override: 0 });
 document.querySelectorAll("[data-metric]").forEach((b) => b.addEventListener("click", () =>
   post("/api/settings", { metric: b.dataset.metric === "true" })));
@@ -523,21 +511,34 @@ $("registerLater").onclick = () => {
 };
 
 // person editor with an on-screen keyboard (the kiosk has no keyboard)
-let personAge = 40;
+let personAge = 40, personKg = 75, personSex = "";
+function showPersonBody() {
+  $("personAge").textContent = personAge;
+  $("personWeight").textContent = fmtWeight(personKg);
+  document.querySelectorAll("[data-psex]").forEach((b) => b.classList.toggle("on", b.dataset.psex === personSex));
+}
+document.querySelectorAll("[data-pweight]").forEach((b) => b.addEventListener("click", () => {
+  personKg = Math.max(30, Math.min(250, stepWeight(personKg, parseInt(b.dataset.pweight, 10))));
+  showPersonBody();
+}));
+document.querySelectorAll("[data-psex]").forEach((b) => b.addEventListener("click", () => {
+  personSex = b.dataset.psex; showPersonBody();
+}));
 function openPerson(mode) {
   personMode = mode;
   const renaming = mode.kind === "rename";
   $("personTitle").textContent = renaming ? "Rename" : mode.kind === "newForBand" ? `Who wears ${mode.band.name}?` : "New person";
   $("personName").value = renaming ? S.profile.name : "";
   personAge = renaming ? S.profile.age : 40;
-  $("personAge").textContent = personAge;
-  document.querySelector(".person-fields .stepper").hidden = renaming;
+  personKg = 75; personSex = "";
+  showPersonBody();
+  $("personBody").hidden = renaming;
   $("personSheet").hidden = false;
   if (!kiosk) $("personName").focus();
 }
 document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => {
   personAge = Math.max(10, Math.min(100, personAge + parseInt(b.dataset.page, 10)));
-  $("personAge").textContent = personAge;
+  showPersonBody();
 }));
 $("personSave").onclick = async () => {
   const name = $("personName").value.trim();
@@ -546,8 +547,8 @@ $("personSave").onclick = async () => {
   $("personSheet").hidden = true;
   const m = personMode;
   if (m.kind === "rename") await send("PATCH", `/api/profiles/${S.profile.id}`, { name });
-  else if (m.kind === "newForBand") await post("/api/bands/register", { address: m.band.address, name: m.band.name, new_person: { name, age: personAge } });
-  else await post("/api/profiles", { name, age: personAge });
+  else if (m.kind === "newForBand") await post("/api/bands/register", { address: m.band.address, name: m.band.name, new_person: { name, age: personAge, weight_kg: personKg, sex: personSex } });
+  else await post("/api/profiles", { name, age: personAge, weight_kg: personKg, sex: personSex });
 };
 $("addPerson").onclick = () => openPerson({ kind: "new" });
 $("renamePerson").onclick = () => S.profile && openPerson({ kind: "rename" });

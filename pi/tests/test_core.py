@@ -99,3 +99,28 @@ def test_storage_and_exports(tmp_path):
     assert "<HeartRateBpm><Value>140</Value></HeartRateBpm>" in tcx
     assert tcx.count("<Trackpoint>") == 120
     assert db.delete(wid) and db.get(wid) is None
+
+
+def test_calories():
+    from zonerun.calories import acsm_kcal_per_min, keytel_kcal_per_min, kcal_per_min, resting_kcal_per_min
+    assert abs(acsm_kcal_per_min(6.0, 0, 70) - 12.5) < 0.1          # about 10 METs
+    assert acsm_kcal_per_min(3.0, 10, 70) > acsm_kcal_per_min(3.0, 0, 70) * 1.8   # hills cost more
+    assert acsm_kcal_per_min(3.0, -3, 70) == acsm_kcal_per_min(3.0, 0, 70)
+    m = keytel_kcal_per_min(150, 80, 40, "male")
+    f = keytel_kcal_per_min(150, 80, 40, "female")
+    assert 12 < m < 16 and f < m and f < keytel_kcal_per_min(150, 80, 40, "") < m
+    assert kcal_per_min(0, 0, 70, {"weight_kg": 70}) == resting_kcal_per_min(70)
+    assert kcal_per_min(6, 0, 150, {"weight_kg": 70}) == acsm_kcal_per_min(6, 0, 70)
+
+
+def test_engine_counts_calories():
+    from zonerun.workout import WorkoutEngine
+    t = [0.0]
+    e = WorkoutEngine(clock=lambda: t[0])
+    e.start(180, {"weight_kg": 70, "age": 40, "sex": "male"})
+    e.set_speed(6.0)
+    for _ in range(60):
+        t[0] += 1
+        e.tick()
+    assert abs(e.calories - 12.5) < 0.2
+    assert abs(e.finish().calories - 12.5) < 0.2
