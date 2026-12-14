@@ -20,6 +20,7 @@ from .export import to_csv, to_tcx
 from .heart_rate import BleHeartRate, HeartRateSource, SimulatedHeartRate
 from .settings import SettingsStore
 from .storage import Storage
+from .treadmill import Treadmill
 from .workout import WorkoutEngine
 from .zones import zone_for, zone_table
 
@@ -67,6 +68,11 @@ class ZoneRun:
                 ble.address, ble.device_name = active["band_address"], active["band_name"]
             self.hr = ble
         self.hr.on_reading = self.engine.heart_rate
+        # Speed and incline come from the treadmill's USB cable when it's plugged in.
+        self.treadmill: Treadmill | None = None if simulate else Treadmill()
+        self._belt_stopped_since: float | None = None
+        self._auto_paused = False        # only undo a pause we made ourselves
+        self._wait_for_belt_stop = False  # after End, don't start again until the belt stops
         self.clients: set[WebSocket] = set()
         self.last_saved_id: int | None = None
         self.run_profile_id: int | None = None
@@ -185,6 +191,7 @@ class ZoneRun:
             "new_bands": self.pending_bands() if self.engine.state == "idle" else [],
             "last_saved_id": self.last_saved_id,
             "ui_version": UI_VERSION,
+            "treadmill": self.treadmill.info() if self.treadmill else {"status": "simulated"},
         }
 
     async def broadcast(self) -> None:
@@ -200,8 +207,39 @@ class ZoneRun:
         for ws in dead:
             self.clients.discard(ws)
 
+    def start_workout(self) -> None:
+        self.last_saved_id = None
+        active = self.active_profile
+        self.run_profile_id = active["id"] if active else None
+        self.engine.start(self.max_hr)
+
+    def follow_treadmill(self, now: float | None = None) -> None:
+        """Copy the belt's speed and incline, start when the belt starts, pause when it stops."""
+        t = self.treadmill.info() if self.treadmill else None
+        if not t or t["speed_mph"] is None:
+            return
+        now = time.monotonic() if now is None else now
+        e = self.engine
+        e.set_speed(t["speed_mph"])
+        e.set_incline(t["incline_pct"])
+        moving = t["speed_mph"] >= 0.5
+        if moving:
+            self._belt_stopped_since = None
+            if e.state == "idle" and not self._wait_for_belt_stop:
+                self.start_workout()
+            elif e.state == "paused" and self._auto_paused:
+                e.resume()
+                self._auto_paused = False
+        else:
+            self._wait_for_belt_stop = False
+            self._belt_stopped_since = self._belt_stopped_since or now
+            if e.state == "running" and now - self._belt_stopped_since >= 5:
+                e.pause()
+                self._auto_paused = True
+
     async def ticker(self) -> None:
         while True:
+            self.follow_treadmill()
             self.engine.tick(self.hr.fresh_bpm(), have_bpm=True)
             await self.broadcast()
             await asyncio.sleep(1)
@@ -217,6 +255,8 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
         tasks = []
         if background:
             tasks = [asyncio.create_task(zr.hr.run()), asyncio.create_task(zr.ticker())]
+            if zr.treadmill:
+                tasks.append(asyncio.create_task(zr.treadmill.run()))
         yield
         for t in tasks:
             t.cancel()
@@ -283,10 +323,7 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
     async def workout_action(action: str):
         e = zr.engine
         if action == "start":
-            zr.last_saved_id = None
-            active = zr.active_profile
-            zr.run_profile_id = active["id"] if active else None
-            e.start(zr.max_hr)
+            zr.start_workout()
         elif action == "pause":
             e.pause()
         elif action == "resume":
@@ -298,6 +335,9 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
             e.discard()
         else:
             raise HTTPException(404, "unknown action")
+        zr._auto_paused = False
+        if action in ("end", "discard"):
+            zr._wait_for_belt_stop = True   # a cool-down walk after End shouldn't start a new workout
         await zr.broadcast()
         return {"ok": True, "saved_id": zr.last_saved_id if action == "end" else None}
 

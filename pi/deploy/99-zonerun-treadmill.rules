@@ -1,0 +1,2 @@
+# Let ZoneRun read the treadmill's motor board (ICON Fitness USB HID) without root.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="213c", ATTRS{idProduct}=="0002", MODE="0660", GROUP="plugdev", TAG+="uaccess"

@@ -79,6 +79,12 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
 
-## Next
+## Treadmill
 
-- Live speed and incline from the treadmill over its Ethernet or USB port, on this same Pi. Step one is recording what the treadmill sends: see [pi/tools/TREADMILL_CAPTURE.md](pi/tools/TREADMILL_CAPTURE.md).
+The treadmill's motor board talks over the USB cable that used to go into the old tablet. It shows up as "ICON Fitness / ICON Generic HID" (USB 213c:0002). Plug that cable into the Pi with a **micro-USB female to USB-A male** adapter. ZoneRun then reads the belt's speed and incline. A workout starts when the belt starts, pauses 5 seconds after it stops, and resumes when it moves again. **End** is still yours to press.
+
+ZoneRun only reads from the board. It never sets speed, incline or mode, so it can't move the belt. Settings shows whether the treadmill is connected.
+
+To see the raw conversation with the board, run `pi/tools/treadmill_usb_probe.py` (it explains how at the top).
+
+The frame format comes from the independent interoperability notes in [keranm/strideApp](https://github.com/keranm/strideApp/blob/main/protocol/FITPRO_PROTOCOL.md) (Apache-2.0).

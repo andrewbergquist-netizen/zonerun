@@ -76,6 +76,7 @@
         <button class="value" id="inclineValue" data-presets="incline">0.0</button>
         <button class="step" data-incline="0.5">+</button>
       </div>
+      <div class="belt-note" id="beltNote" hidden>Speed and incline<br>from treadmill</div>
       <div class="actions" id="actions"></div>
     </footer>
 
@@ -167,6 +168,11 @@
       <div class="row stepper"><span>Max HR override</span><button data-maxhr="-1">&minus;</button><b id="maxOverride">off</b><button data-maxhr="1">+</button><button id="clearMax">Use estimate</button></div>
       <p class="muted small">Using <b id="maxHrUsed">180</b> bpm. The estimate is 208 minus 0.7 times your age.</p>
       <div id="zoneTable" class="zone-table"></div>
+    </div>
+    <div class="card">
+      <h2>Treadmill</h2>
+      <p id="treadmillStatus" class="muted">Not connected</p>
+      <p class="muted small">Plug the treadmill's USB cable (the one the old tablet used) into the Pi. Speed and incline then come from the belt, and a workout starts when the belt starts.</p>
     </div>
     <div class="card">
       <h2>Units</h2>

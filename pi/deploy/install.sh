@@ -37,6 +37,7 @@ else
   echo "  labwc not found. Add this to your desktop's autostart: $LINE"
 fi
 "$DIR/deploy/launcher.sh"
+"$DIR/deploy/usb_rule.sh"
 
 echo
 echo "Done. Reboot to start in full screen: sudo reboot"

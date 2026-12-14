@@ -98,6 +98,10 @@ function render() {
 
   renderZoneBar($("zoneBar"), $("zoneLegend"), w.zone_seconds, S.zones, S.zone);
   $("zoneTotal").textContent = Math.round(w.zone_seconds.reduce((a, b) => a + b, 0) / 60) + " min";
+  const tm = S.treadmill || {};
+  const fromBelt = tm.speed_mph != null;
+  document.querySelectorAll(".controls .adjust button").forEach((b) => (b.disabled = fromBelt));
+  $("beltNote").hidden = !fromBelt;
   drawLive();
   renderActions(w.state);
   renderSettings();
@@ -364,6 +368,12 @@ function renderSettings() {
   $("maxFor").textContent = p.name || "this person";
   $("zoneTable").innerHTML = S.zones.map((z) =>
     `<i style="background:${z.color}"></i><span>Zone ${z.number}, ${z.name}</span><b>${z.low}${z.high ? "–" + z.high : "+"}</b>`).join("");
+  const tm = S.treadmill || {};
+  $("treadmillStatus").textContent = tm.speed_mph != null
+    ? `Connected · ${fmtSpeed(tm.speed_mph)} ${metric ? "km/h" : "mph"} · ${tm.incline_pct.toFixed(1)}% · ${tm.mode}`
+    : { simulated: "Simulator: use the buttons on the Run screen", locked: "Found, unlocking…",
+        "no answer": "Found, but it isn't answering", "no permission": "Found, but no permission. Run deploy/update.sh and reboot" }[tm.status]
+      || "Not connected. Using the buttons on the Run screen";
   const b = S.band;
   $("bandStatus").textContent = b.status === "connected" ? `Connected to ${b.name || "band"}${b.battery != null ? ` · battery ${b.battery}%` : ""}`
     : b.status === "connecting" ? `Connecting to ${b.name || "band"}…` : b.status === "scanning" ? "Looking for bands…"
