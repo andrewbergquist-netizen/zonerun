@@ -36,6 +36,7 @@ if [ -d "$HOME/.config/labwc" ] || command -v labwc >/dev/null; then
 else
   echo "  labwc not found. Add this to your desktop's autostart: $LINE"
 fi
+"$DIR/deploy/launcher.sh"
 
 echo
 echo "Done. Reboot to start in full screen: sudo reboot"

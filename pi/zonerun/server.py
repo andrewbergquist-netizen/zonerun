@@ -12,7 +12,7 @@ import os
 import time
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -37,6 +37,7 @@ class ZoneRun:
         self._migrate_single_user()
         # Bands heard nearby that nobody has registered yet: address -> {name, rssi, seen}
         self.new_bands: dict[str, dict] = {}
+        self.background_tasks: set = set()
         self.ignored_bands: set[str] = set()
         if simulate:
             self.hr: HeartRateSource = SimulatedHeartRate(on_connected=self.on_band_connected,
@@ -228,6 +229,24 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
     @app.get("/api/state")
     def get_state():
         return zr.state()
+
+    @app.post("/api/kiosk/exit")
+    async def kiosk_exit(request: Request):
+        """Close the full-screen browser on the Pi's own screen. Only the Pi itself may ask."""
+        host = request.client.host if request.client else ""
+        if host not in ("127.0.0.1", "::1"):
+            raise HTTPException(403, "only the Pi's own screen can exit")
+
+        async def close_browser():
+            await asyncio.sleep(0.5)   # let this reply reach the page first
+            with contextlib.suppress(OSError):
+                proc = await asyncio.create_subprocess_exec("pkill", "-f", "app=http://localhost:")
+                await proc.wait()
+
+        task = asyncio.get_running_loop().create_task(close_browser())
+        zr.background_tasks.add(task)
+        task.add_done_callback(zr.background_tasks.discard)
+        return {"ok": True}
 
     @app.get("/api/info")
     def info():

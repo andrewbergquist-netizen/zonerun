@@ -551,6 +551,22 @@ async function loadInfo() {
   } catch (e) { /* keep default text */ }
 }
 
+// Exit to the Pi desktop (Pi screen only). Two taps, like delete.
+let exitArmed = 0;
+$("exitCard").hidden = !kiosk;
+$("exitKiosk").onclick = async () => {
+  const b = $("exitKiosk");
+  if (Date.now() - exitArmed > 3000) {
+    exitArmed = Date.now();
+    b.textContent = S && S.workout.state !== "idle" ? "Workout running. Tap again to exit" : "Tap again to exit";
+    setTimeout(() => { b.textContent = "Exit to desktop"; }, 3000);
+    return;
+  }
+  b.textContent = "Closing…";
+  await post("/api/kiosk/exit").catch(() => {});
+  window.close();   // works when the server can't close the browser itself
+};
+
 setUnits();
 buildKeyboard();
 connect();

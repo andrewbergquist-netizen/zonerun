@@ -35,3 +35,25 @@ def test_captures(tmp_path, monkeypatch):
         assert c.get("/captures/20261212-1200-treadmill-capture.tar.gz").content == b"x" * 10
         assert c.get("/captures/..%2Fsettings.json").status_code == 404
         assert c.get("/captures/nope.tar.gz").status_code == 404
+
+
+def test_kiosk_exit_only_from_the_pi(tmp_path, monkeypatch):
+    calls = []
+
+    async def fake_exec(*args, **kw):
+        calls.append(args)
+
+        class P:
+            async def wait(self):
+                return 0
+        return P()
+
+    monkeypatch.setattr("asyncio.create_subprocess_exec", fake_exec)
+    app = create_app(data_dir=tmp_path, simulate=True, background=False)
+    with TestClient(app) as c:   # a phone on the Wi-Fi
+        assert c.post("/api/kiosk/exit").status_code == 403
+    with TestClient(app, client=("127.0.0.1", 50000)) as c:   # the Pi's own screen
+        assert c.post("/api/kiosk/exit").json()["ok"]
+        import time
+        time.sleep(0.8)
+    assert calls and calls[0][0] == "pkill"

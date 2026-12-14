@@ -206,3 +206,5 @@ button:disabled { opacity: 0.45; }
   #view-history, .settings { grid-template-columns: 1fr; }
   .history-list, .history-detail { overflow: visible; }
 }
+.card[hidden] { display: none; }
+#exitKiosk { padding: 0 24px; }
