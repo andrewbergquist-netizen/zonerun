@@ -47,6 +47,14 @@ b { font-variant-numeric: tabular-nums; }
   display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
   background: var(--card); transition: background 0.6s;
 }
+.hr-card { position: relative; padding: 3vh 22px; }
+.track { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.track path { fill: none; stroke-width: 6; stroke-linecap: round; }
+.track-base { stroke: rgba(255,255,255,0.22); }
+.track-fill { stroke: #fff; transition: stroke-dashoffset 0.9s linear; }
+.track-dot { fill: #fff; stroke: rgba(0,0,0,0.35); stroke-width: 2; transition: cx 0.9s linear, cy 0.9s linear; }
+.lap { font-size: clamp(11px, 1.9vh, 15px); opacity: 0.9; font-variant-numeric: tabular-nums; }
+.hr-card > *:not(.track) { position: relative; }
 .hr-head { font-weight: 700; opacity: 0.9; font-size: clamp(14px, 2.4vh, 22px); }
 .ring-wrap { position: relative; width: min(24vw, 38vh); aspect-ratio: 1; }
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -188,8 +196,8 @@ button:disabled { opacity: 0.45; }
   .hr-card, .right { grid-row: auto; }
   .hr-card {
     display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: center;
-    grid-template-areas: "who who" "head head" "ring bpm" "ring tl" "ring time" "hint hint";
-    gap: 2px 12px; padding: 12px;
+    grid-template-areas: "who who" "head head" "ring bpm" "ring tl" "ring time" "lap lap" "hint hint";
+    gap: 2px 12px; padding: 20px;
   }
   .who { grid-area: who; }
   .hr-head { grid-area: head; }
@@ -199,6 +207,7 @@ button:disabled { opacity: 0.45; }
   .time-label { grid-area: tl; }
   .time { grid-area: time; font-size: 13vw; }
   .band-hint { grid-area: hint; }
+  .lap { grid-area: lap; }
   .right { grid-template-rows: auto; }
   .stats { grid-template-columns: repeat(3, 1fr); }
   #liveChart { height: 200px; flex: none; }

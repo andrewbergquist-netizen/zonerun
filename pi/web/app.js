@@ -88,6 +88,8 @@ function render() {
   $("bandHint").textContent = band.status === "connected" ? (band.name || "Band connected")
     : band.status === "connecting" ? "Connecting to band…" : "Connect your band in Settings";
 
+  drawTrack(w.distance_miles);
+
   // stats
   $("distance").textContent = fmtDist(w.distance_miles);
   $("pace").textContent = fmtPace(w.pace_s_per_mile);
@@ -157,6 +159,40 @@ document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("cli
 }));
 $("saveWorkout").onclick = () => { $("endSheet").hidden = true; post("/api/workout/end"); };
 $("discardWorkout").onclick = () => { $("endSheet").hidden = true; post("/api/workout/discard"); };
+
+// ---------- 400 m track around the heart rate card ----------
+// A stadium outline that fills as you go round. It starts at the middle of the bottom
+// edge and runs counterclockwise, like a real track. Each 400 m starts a new lap.
+const LAP_M = 400, M_PER_MI = 1609.344;
+let trackSize = "";
+function layoutTrack() {
+  const svg = $("track"), r = svg.getBoundingClientRect();
+  const key = `${Math.round(r.width)}x${Math.round(r.height)}`;
+  if (key === trackSize || r.width < 20) return;
+  trackSize = key;
+  const inset = 7, w = r.width - 2 * inset, h = r.height - 2 * inset;
+  const rad = Math.min(w, h) * 0.22, x0 = inset, y0 = inset, x1 = x0 + w, y1 = y0 + h, cx = x0 + w / 2;
+  // bottom middle -> right -> up -> top -> left -> down -> back to bottom middle
+  const d = `M ${cx} ${y1} H ${x1 - rad} A ${rad} ${rad} 0 0 0 ${x1} ${y1 - rad} V ${y0 + rad} ` +
+    `A ${rad} ${rad} 0 0 0 ${x1 - rad} ${y0} H ${x0 + rad} A ${rad} ${rad} 0 0 0 ${x0} ${y0 + rad} ` +
+    `V ${y1 - rad} A ${rad} ${rad} 0 0 0 ${x0 + rad} ${y1} Z`;
+  $("trackBase").setAttribute("d", d);
+  $("trackFill").setAttribute("d", d);
+}
+function drawTrack(miles) {
+  layoutTrack();
+  const meters = (miles || 0) * M_PER_MI;
+  const lap = Math.floor(meters / LAP_M), into = meters - lap * LAP_M, frac = into / LAP_M;
+  const fill = $("trackFill"), len = fill.getTotalLength ? fill.getTotalLength() : 0;
+  if (!len) return;
+  fill.style.strokeDasharray = `${len}`;
+  fill.style.strokeDashoffset = `${len * (1 - frac)}`;
+  const p = fill.getPointAtLength(len * frac);
+  $("trackDot").setAttribute("cx", p.x);
+  $("trackDot").setAttribute("cy", p.y);
+  $("lap").textContent = `Lap ${lap + 1} · ${Math.round(into)} of 400 m` + (lap ? ` · ${lap} done` : "");
+}
+new ResizeObserver(() => { trackSize = ""; if (S) drawTrack(S.workout.distance_miles); }).observe($("hrCard"));
 
 // ---------- live chart (canvas) ----------
 function sizeCanvas(c) {

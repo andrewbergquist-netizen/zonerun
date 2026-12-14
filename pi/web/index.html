@@ -19,6 +19,11 @@
   <!-- RUN -->
   <main id="view-run" class="view active">
     <section class="hr-card" id="hrCard">
+      <svg class="track" id="track" aria-hidden="true">
+        <path class="track-base" id="trackBase"></path>
+        <path class="track-fill" id="trackFill"></path>
+        <circle class="track-dot" id="trackDot" r="6"></circle>
+      </svg>
       <button class="who" id="who" title="Who's running?"><span id="whoName">Me</span> <span class="caret">&#9662;</span></button>
       <div class="hr-head" id="zoneLabel">Heart rate</div>
       <div class="ring-wrap">
@@ -34,6 +39,7 @@
       <div class="bpm"><span class="heart">&#9829;</span> <span id="bpm">--</span> <small>bpm</small></div>
       <div class="time-label">Time</div>
       <div class="time" id="time">0:00</div>
+      <div class="lap" id="lap">Lap 1 · 0 of 400 m</div>
       <div class="band-hint" id="bandHint">Connect your band in Settings</div>
     </section>
 
