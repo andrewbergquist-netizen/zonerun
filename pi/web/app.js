@@ -52,6 +52,8 @@ function setUnits() {
 
 // ---------- tabs ----------
 function showView(name) {
+  $("floatOsk").hidden = true;             // don't carry the on-screen keyboard to another tab
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x.dataset.view === name));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
   if (name === "history") loadHistory();
@@ -90,6 +92,7 @@ function render() {
   const frac = Math.min((S.percent_max || 0) / 100, 1);
   $("ringFill").style.strokeDashoffset = RING_LEN * (1 - frac);
   $("time").textContent = fmtDuration(w.elapsed);
+  renderNextPart(w);
   const band = S.band;
   $("whoName").textContent = S.profile ? S.profile.name : "Pick a runner";
   $("who").disabled = w.state !== "idle";
@@ -626,6 +629,11 @@ function buildKeyboard() {
       float.hidden = false;
     }
   });
+  // Tapping anywhere else (a workout's Use button, another tab) puts the keyboard away.
+  document.addEventListener("pointerdown", (e) => {
+    if (float.hidden || float.contains(e.target) || (e.target.matches && e.target.matches("input[data-osk]"))) return;
+    float.hidden = true; target && target.blur(); target = null;
+  }, true);
 }
 
 async function loadInfo() {
@@ -673,6 +681,38 @@ function stepCard(c, extra) {
       ${c.note ? `<span class="note">${esc(c.note)}</span>` : ""}
       <span class="target">${now && extra ? extra : fmtTarget(c)}</span>
     </div></div>`;
+}
+
+// Countdown to the next part of the workout, under the clock. Time steps count down in
+// minutes and seconds, distance steps in miles (or km), "until ready" steps wait for Next.
+function renderNextPart(w) {
+  const box = $("nextPart");
+  const n = w.plan && !w.plan.done ? w.plan.next_part : null;
+  if (!n || w.state === "idle") { box.hidden = true; return; }
+  box.hidden = false;
+  const [, color] = n.effort ? (EFFORTS[n.effort] || EFFORTS.custom) : ["", "#fff"];
+  $("npDot").style.background = color;
+  let left, sub = "", soon = false;
+  if (n.measure === "time") {
+    left = fmtDuration(Math.ceil(n.in_s));
+    soon = n.in_s <= 5;
+  } else if (n.measure === "distance") {
+    left = fmtStepDist(n.in_m);
+    const mps = (w.speed_mph || 0) * MI_M / 3600;
+    if (mps > 0.2) {
+      const eta = n.in_m / mps;
+      sub = `about ${fmtDuration(Math.ceil(eta))} at this speed`;
+      soon = eta <= 5;
+    }
+  } else {
+    left = "When ready";
+    sub = "Tap Next step";
+  }
+  if (n.cap_left_s != null && n.measure !== "time") sub += `${sub ? " · " : ""}block ends in ${fmtDuration(Math.ceil(n.cap_left_s))}`;
+  $("npLabel").textContent = `Next: ${n.label}`;
+  $("npLeft").textContent = left;
+  $("npSub").textContent = sub;
+  box.classList.toggle("soon", soon);
 }
 
 function renderPlan() {
@@ -742,8 +782,40 @@ let plansCache = [];
 async function loadPlans() {
   const { plans } = await fetch("/api/plans").then((r) => r.json());
   plansCache = plans;
+  drawPlanList();
+}
+
+let planKind = "all";
+const isCard = (p) => /^Card \d+$/.test(p.name);
+function visiblePlans() {
+  const q = $("planSearch").value.trim().toLowerCase();
+  return plansCache.filter((p) => {
+    if (planKind === "cards" && !isCard(p)) return false;
+    if (planKind === "mine" && isCard(p)) return false;
+    if (!q) return true;
+    if (/^#?\d+$/.test(q)) return p.name.toLowerCase() === "card " + q.replace("#", "").replace(/^0+/, "");
+    return (p.name + " " + p.blocks.map((b) => b.goal).join(" ")).toLowerCase().includes(q);
+  });
+}
+$("planSearch").addEventListener("input", () => drawPlanList());
+document.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+  planKind = b.dataset.kind;
+  document.querySelectorAll("[data-kind]").forEach((x) => x.classList.toggle("on", x === b));
+  drawPlanList();
+}));
+$("planRandom").onclick = async () => {
+  const pool = visiblePlans();
+  if (!pool.length) return;
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  const r = await fetch(`/api/plans/${p.id}/select`, { method: "POST" });
+  if (r.ok) showView("run");
+};
+
+function drawPlanList() {
   const list = $("planList");
   list.innerHTML = "";
+  const plans = visiblePlans();
+  $("planEmpty").hidden = plans.length > 0;
   plans.forEach((p) => {
     const card = document.createElement("div");
     card.className = "card plan-item" + (S && S.selected_plan && S.selected_plan.id === p.id ? " sel" : "");
@@ -807,7 +879,7 @@ function stepRow(s, bi, list, si) {
     <select data-f="measure">${opts({ time: "Time", distance: "Distance", ready: "Until ready" }, s.measure)}</select>
     ${s.measure === "ready" ? `<span class="val muted">Next button</span>`
       : `<button data-v="-1">&minus;</button><b class="val">${fmtTarget(s)}</b><button data-v="1">+</button>`}
-    <input data-osk data-f="note" maxlength="60" placeholder="Note (e.g. power walk 5%+)" value="${esc(s.note)}">
+    <input data-osk data-f="note" maxlength="100" placeholder="Note (e.g. power walk 5%+)" value="${esc(s.note)}">
     <button data-m="-1" title="Move up">&uarr;</button><button data-m="1" title="Move down">&darr;</button><button data-x class="danger" title="Remove">&times;</button>
   </div>`;
 }
@@ -817,7 +889,7 @@ function drawEditor() {
   body.innerHTML = draft.blocks.map((b, bi) => `<div class="card block-edit" data-b="${bi}">
     <div class="row">
       <input data-osk data-bf="name" maxlength="30" value="${esc(b.name)}" class="block-name">
-      <input data-osk data-bf="goal" maxlength="80" placeholder="Goal (optional)" value="${esc(b.goal)}" class="block-goal">
+      <input data-osk data-bf="goal" maxlength="120" placeholder="Goal (optional)" value="${esc(b.goal)}" class="block-goal">
       <button data-bm="-1">&uarr;</button><button data-bm="1">&darr;</button><button data-bx class="danger">Remove block</button>
     </div>
     <div class="row stepper">

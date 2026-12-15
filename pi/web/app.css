@@ -71,6 +71,19 @@ b { font-variant-numeric: tabular-nums; }
 .bpm small { font-size: 0.5em; opacity: 0.8; }
 .time-label { font-size: clamp(12px, 2vh, 18px); opacity: 0.8; margin-top: 0.5vh; }
 .time { font-size: clamp(32px, 9vh, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.next-part {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: rgba(0,0,0,0.3); border-radius: 14px; padding: 6px 18px; margin-top: 0.6vh;
+  font-variant-numeric: tabular-nums; text-align: center; max-width: 100%;
+}
+.next-part[hidden] { display: none; }
+.np-label { display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 2.2vh, 20px); font-weight: 700; }
+.np-left { font-size: clamp(22px, 5vh, 44px); font-weight: 800; line-height: 1.05; }
+.next-part small { font-size: clamp(11px, 1.7vh, 15px); font-weight: 600; opacity: 0.85; }
+.next-part small:empty { display: none; }
+.np-dot { flex: none; width: 0.8em; height: 0.8em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); }
+.next-part.soon { animation: np-pulse 1s ease-in-out infinite; }
+@keyframes np-pulse { 50% { background: rgba(0,0,0,0.55); } }
 .who {
   background: rgba(0,0,0,0.28); border-radius: 999px; padding: 4px 14px; font-weight: 700;
   font-size: clamp(13px, 2.2vh, 18px); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -182,6 +195,13 @@ button:disabled { opacity: 0.45; }
 .workouts-head { display: flex; justify-content: space-between; align-items: center; }
 .workouts-head h2 { margin: 6px 0; }
 .workouts-head button { height: 44px; padding: 0 18px; }
+.plan-filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.plan-filter input { flex: 1 1 220px; height: 44px; font-size: 17px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.2); background: var(--card); color: inherit; }
+.plan-filter > button { height: 44px; padding: 0 16px; }
+.seg { display: flex; border-radius: 10px; overflow: hidden; }
+.seg button { height: 44px; padding: 0 16px; border-radius: 0; }
+.seg button.on { background: var(--accent); color: #062b27; font-weight: 700; }
 .plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; }
 .plan-item.sel { outline: 2px solid var(--accent); }
 .plan-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -260,7 +280,7 @@ button.add.wide { height: 52px; }
   .hr-card, .right { grid-row: auto; }
   .hr-card {
     display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: center;
-    grid-template-areas: "who who" "head head" "ring bpm" "ring tl" "ring time" "lap lap" "hint hint";
+    grid-template-areas: "who who" "head head" "ring bpm" "ring tl" "ring time" "np np" "lap lap" "hint hint";
     gap: 2px 12px; padding: 20px;
   }
   .who { grid-area: who; }
@@ -270,6 +290,9 @@ button.add.wide { height: 52px; }
   .bpm { grid-area: bpm; }
   .time-label { grid-area: tl; }
   .time { grid-area: time; font-size: 13vw; }
+  .next-part { grid-area: np; }
+  .np-label { font-size: 4.5vw; }
+  .np-left { font-size: 9vw; }
   .band-hint { grid-area: hint; }
   .lap { grid-area: lap; }
   .right { grid-template-rows: auto; }
@@ -289,6 +312,10 @@ button.add.wide { height: 52px; }
   .tile b { font-size: 46px; }
   .tile label, .tile small { font-size: 16px; }
   .hr-card { padding: 28px 36px; }
+  .next-part { padding: 10px 32px; }
+  .np-label { font-size: 30px; }
+  .np-left { font-size: 72px; }
+  .next-part small { font-size: 20px; }
   .ring-wrap { width: 36vw; }
   .plan-head b, .plan-time { font-size: 24px; }
   .plan-sub, .block-pill { font-size: 16px; }

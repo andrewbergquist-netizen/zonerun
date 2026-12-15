@@ -69,7 +69,7 @@ def test_plan_api(tmp_path):
     app = create_app(data_dir=tmp_path, simulate=True, background=False)
     with TestClient(app) as c:
         plans = c.get("/api/plans").json()["plans"]
-        assert len(plans) == 4
+        assert len(plans) == 85
         pid = plans[0]["id"]
         assert c.post(f"/api/plans/{pid}/select").json()["ok"]
         assert c.get("/api/state").json()["selected_plan"]["id"] == pid
@@ -90,4 +90,43 @@ def test_plan_api(tmp_path):
     # starters aren't added back after a restart
     app2 = create_app(data_dir=tmp_path, simulate=True, background=False)
     with TestClient(app2) as c:
-        assert len(c.get("/api/plans").json()["plans"]) == 4
+        assert len(c.get("/api/plans").json()["plans"]) == 85
+
+
+def test_cards_parse():
+    from zonerun.cards import load_cards, parse_cards
+    cards = load_cards()
+    assert len(cards) == 81
+    names = [c["name"] for c in cards]
+    assert names[0] == "Card 1" and len(set(names)) == len(names)
+    one = parse_cards("# 7\nB Block 1 | 12:00 | until | Go\nS push d0.25 | PW\nS base k0.16\nA walk r\n"
+                      "S custom[Speed surge] t0:30\nC Block 2 | 1 | Again\n")[0]
+    b1, b2 = one["blocks"]
+    assert b1["cap_s"] == 720 and b1["repeat"] == 0
+    assert b1["steps"][0] == {"effort": "push", "measure": "distance", "value": 402.3, "note": "PW"}
+    assert b1["steps"][1]["value"] == 160.0
+    assert b1["steps"][2]["label"] == "Speed surge"
+    assert b1["after"][0]["measure"] == "ready"
+    assert b2["name"] == "Block 2" and b2["goal"] == "Again" and b2["steps"] == b1["steps"]
+
+
+def test_next_part():
+    plan = clean_plan({"name": "x", "blocks": [
+        {"cap_s": 100, "repeat": 0, "steps": [
+            {"effort": "push", "measure": "distance", "value": 400}, {"effort": "base", "measure": "time", "value": 60}],
+         "after": [{"effort": "walk", "measure": "ready"}]},
+        {"repeat": 1, "steps": [{"effort": "all_out", "measure": "time", "value": 30}]}]})
+    r = PlanRunner(plan)
+    n = r.snapshot()["next_part"]
+    assert n["label"] == "Base" and n["in_m"] == 400 and n["in_s"] is None and n["cap_left_s"] == 100
+    run(r, 60, 12)                       # 12 mph for 60 s is about 322 m
+    assert round(r.next_part()["in_m"]) == 78
+    run(r, 15, 12)                       # past 400 m at 75 s: now on the base step
+    n = r.next_part()
+    assert r.current()["effort"] == "base"
+    assert n["in_s"] == 25 and n["label"] == "Walk recovery"   # the 100 s cap ends before the 60 s base
+    run(r, 25)
+    n = r.next_part()
+    assert r.current()["effort"] == "walk" and n["measure"] == "ready" and n["label"] == "All out"
+    r.next()
+    assert r.next_part()["label"] == "Finish"

@@ -9,7 +9,8 @@ A treadmill display that runs on a Raspberry Pi 5 with a 7-inch touch screen. It
 - **Calories**: on the moving belt, the ACSM treadmill equations (speed, incline and weight). Without belt speed, the Keytel heart rate equations (heart rate, weight, age and sex). Set weight and sex per person in Settings.
 - **More than one runner**: each person has a name, age (or a max heart rate override) and their own band. When a band connects, ZoneRun switches to its owner. When a band nobody owns shows up, a screen asks whose it is: pick someone or add a new person (the Pi screen shows an on-screen keyboard). Tap the name chip on the heart rate card to change runners between workouts. History can be filtered by person.
 - **Exit**: Settings has an **Exit to desktop** button on the Pi's screen (tap twice). Tap the ZoneRun icon on the desktop to open it again.
-- **Workouts**: plan interval workouts in blocks of Base, Push, All out, walk recovery and tread-for-distance steps. Steps can be timed, a distance, or "until ready". Blocks can repeat a set number of rounds or until a time cap is called, then run extra steps. Pick one in the Workouts tab and it starts with your run. The Run screen shows the block's steps as cards that fill as you go, with a beep at each change.
+- **Workouts**: plan interval workouts in blocks of Base, Push, All out, walk recovery and tread-for-distance steps. Steps can be timed, a distance, or "until ready". Blocks can repeat a set number of rounds or until a time cap is called, then run extra steps. Pick one in the Workouts tab and it starts with your run. The Run screen shows the block's steps as cards that fill as you go, with a beep at each change. Under the clock, a countdown shows what's next and how far away it is: minutes and seconds for timed steps, miles (or km) for distance steps, with an estimate at your current speed.
+- **Workout card library**: 81 workouts from your cards come preloaded as "Card 1" to "Card 96" (from `pi/zonerun/data/cards.txt`, a simple text format explained in `cards.py`). Search by number or word, filter to cards or your own, or tap Surprise me.
 - **History**: past workouts with charts, and downloads in TCX (Strava, Garmin Connect, most fitness apps) or CSV.
 
 Your phone doesn't need an app. On the same Wi-Fi, open `http://<pi-name>.local:8080` in the browser to see the live screen and history, and download workouts.
@@ -62,6 +63,8 @@ pi/
   zonerun/
     heart_rate.py   Bluetooth heart rate band (bleak / BlueZ), plus a simulated band
     workout.py      Workout engine: timer, distance, elevation, zone time, live graph data
+    plans.py        Planned workouts: format, runner, next-part countdown
+    cards.py        Loads the workout card library from data/cards.txt
     storage.py      Workout history (SQLite in ~/.local/share/zonerun)
     export.py       TCX and CSV exports
     settings.py     Age, max heart rate, units, saved band

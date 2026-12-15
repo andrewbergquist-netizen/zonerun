@@ -40,6 +40,11 @@
       <div class="bpm"><span class="heart">&#9829;</span> <span id="bpm">--</span> <small>bpm</small></div>
       <div class="time-label">Time</div>
       <div class="time" id="time">0:00</div>
+      <div class="next-part" id="nextPart" hidden>
+        <div class="np-label"><span class="np-dot" id="npDot"></span><span id="npLabel"></span></div>
+        <div class="np-left" id="npLeft"></div>
+        <small id="npSub"></small>
+      </div>
       <div class="lap" id="lap">Lap 1 · 0 of 400 m</div>
       <div class="band-hint" id="bandHint">Connect your band in Settings</div>
     </section>
@@ -132,7 +137,15 @@
       <button class="primary" id="newPlan">New workout</button>
     </div>
     <p class="muted small">Pick one for your next run. It starts when you press Start or the belt starts.</p>
+    <div class="plan-filter">
+      <input id="planSearch" data-osk type="search" placeholder="Search, or a card number" autocomplete="off">
+      <div class="seg" id="planKind">
+        <button data-kind="all" class="on">All</button><button data-kind="cards">Cards</button><button data-kind="mine">Mine</button>
+      </div>
+      <button id="planRandom">Surprise me</button>
+    </div>
     <div class="plan-list" id="planList"></div>
+    <p class="muted small" id="planEmpty" hidden>No workouts match.</p>
   </main>
 
   <!-- workout editor (full screen) -->

@@ -1,0 +1,1478 @@
+# 1
+B Block 1 | 8:00 | until | Accumulate as much distance as possible
+S push d0.1 | PW 0.05 mi @ 4%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 2 | 8:00 | until | Match or beat block 1
+S push d0.1 | PW 0.05 mi @ 4%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 2
+S distance t8:00
+A walk t1:30
+B Block 4 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t7:30
+S all_out t0:30 | PW @ 10%+
+# 2
+B Block 1 | 0 | 4 | Accumulate as much distance as possible
+S push t1:00 | PW @ 6%+
+S base t0:30
+A push t1:00 | PW @ 6%+
+A walk t1:30
+B Block 2 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t7:00
+A walk t1:30
+B Block 3 | 0 | 4 | Match or beat block 2
+S push t1:00 | PW @ 6%+
+S base t0:30
+A push t1:00 | PW @ 6%+
+A walk t1:30
+B Block 4 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t7:00
+A walk t1:30
+B Block 5 | 0 | 1 | Choose your own adventure
+S distance t3:30
+S all_out t1:00 | PW @ 10%+
+# 4
+B Block 1 | 12:00 | until | As many rounds as possible
+S push d0.25 | PW 0.13 mi @ 6%+
+S base d0.5 | PW 0.25 mi
+A walk t1:30
+B Block 2 | 12:00 | until | Hold or raise speed as the block goes
+S base d0.25 | Incline 4% (PW 0.13 mi @ 6%+)
+S base d0.25 | Incline 3% (PW 0.13 mi @ 5%+)
+S base d0.25 | Incline 2% (PW 0.13 mi @ 4%+)
+S base d0.25 | Incline 1% (PW 0.13 mi)
+A walk t1:30
+B Block 3 | 11:30 | until | Hold or raise push and all out
+S push d0.1 | PW 0.05 mi @ 8%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | Back to base when ready
+A all_out t0:30 | PW @ 10%+
+# 5
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t5:00
+A walk t1:30
+B Block 2 | 0 | 2 | Hold or raise all out intensity each round
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t5:00
+A walk t1:30
+B Block 4 | 0 | 2 | Hold or raise all out intensity each round
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 5 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t5:00
+A walk t1:30
+B Block 6 | 0 | 2 | Hold or raise all out intensity each round
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+# 6
+B Block 1 | 0 | 2 | Hold push intensity each block
+S push t3:00 | PW @ 4%+
+S base t1:00
+A push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 2 | 0 | 3 | Hold push intensity each block
+S push t2:00 | PW @ 5%+
+S base t1:00
+A push t2:00 | PW @ 5%+
+A walk t1:30
+B Block 3 | 0 | 5 | Hold push intensity each block
+S push t1:00 | PW @ 6%+
+S base t1:00
+A all_out t1:00 | PW @ 10%+
+# 7
+B Block 1 | 7:30 | until | Accumulate as much distance as possible
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 2 | 0 | 3 | Hold all out intensity as the block goes
+S all_out t0:30 | PW @ 10%+
+S walk t0:45
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 3 | 7:30 | until | Match or beat block 1
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 4 | 0 | 3 | Hold all out intensity as the block goes
+S all_out t0:30 | PW @ 10%+
+S walk t0:45
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 5 | 7:30 | until | Match or beat block 3
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.1 | PW 0.05 mi
+A all_out t0:30 | PW @ 10%+
+# 8
+B Block 1 | 0 | 1 | Your intensity. Set a goal for block 2 (it adds incline)
+S distance t12:00
+A walk t2:00
+B Block 2 | 0 | 1 | Your intensity. Match block 1 distance
+S distance t3:00 | Start incline
+S distance t3:00 | Incline +0.5%
+S distance t3:00 | Incline +0.5%
+S distance t3:00 | Incline +0.5%
+A walk t2:00
+B Block 3 | 0 | 5 | Hold all out intensity
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A push t0:30 | Bonus. PW @ 8%+
+A all_out t0:30 | PW @ 10%+
+# 9
+B Block 1 | 7:00 | until | Accumulate as much distance as possible
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 2 | 0 | 1 | Accumulate as much distance as possible
+S push t3:00 | PW @ 4%+
+S base t1:00
+S push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 3 | 7:00 | until | Your choice: repeat block 1 or 2 (this is block 1)
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 4 | 0 | 1 | Your intensity. Match or beat earlier blocks
+S distance t7:00
+A walk t1:30
+B Block 5 | 0 | 1 | Your choice
+S distance t3:30
+S all_out t1:00 | PW @ 10%+
+# 10
+B Block 1 | 0 | 1 | Stay close to the push intensity you set here
+S push t1:00 | PW @ 6%+. Remember the intensity
+S base t3:30
+S all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 2 | Raise all out intensity each block
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Stay close to block 1 push intensity
+S push t2:00 | PW @ 5%+
+S base t2:30
+S all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 4 | 0 | 2 | Raise all out intensity each block
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 5 | 0 | 1 | Stay close to block 1 push intensity
+S push t3:00 | PW @ 4%+
+S base t1:30
+S all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 6 | 0 | 2 | Raise all out intensity each block
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t0:30
+A all_out t1:00 | PW @ 10%+
+# 11
+B Block 1 | 9:30 | until | As many rounds as possible
+S push d0.2 | PW 0.1 mi @ 5%+
+S base t0:30
+A walk t1:30
+B Block 2 | 6:00 | until | As many rounds as possible
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk t0:30
+A walk t1:30
+B Block 3 | 9:30 | until | As many rounds as possible
+S push d0.2 | PW 0.1 mi @ 5%+
+S base t0:30
+A walk t1:30
+B Block 4 | 6:00 | until | As many rounds as possible
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk t0:30
+A all_out t0:30 | PW @ 10%+
+# 12
+B Block 1 | 0 | 1 | Your intensities. Go harder as the efforts get shorter
+S distance t4:30
+S walk t1:30
+S distance t3:30
+S walk t1:30
+S distance t2:30
+S walk t1:30
+S distance t1:30
+S walk t1:30
+S distance t0:30 | Remember your intensities
+A walk t2:00
+B Block 2 | 0 | 1 | Stay close to block 1 intensities
+S distance t0:30
+S walk t1:30
+S distance t1:30
+S walk t1:30
+S distance t2:30
+S walk t1:30
+S distance t3:30
+S walk t1:30
+S distance t3:30
+S all_out t0:30 | PW @ 10%+
+# 13
+B Block 1 | 13:00 | until | As many rounds as possible
+S push d0.2 | PW 0.1 mi @ 6%+
+S base d0.2 | PW 0.1 mi
+A walk t2:00
+B Block 2 | 11:00 | until | As many rounds as possible
+S base d0.1 | Incline 4% (PW 0.05 mi @ 6%+)
+S base d0.1 | PW 0.05 mi
+A walk t2:00
+B Block 3 | 8:00 | until | As many rounds as possible
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+# 15
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t1:30 | Start at 0% (PW @ 3%)
+S distance t1:30 | Incline +1%
+S distance t1:30 | Incline +1%
+S distance t1:30 | Incline +1%
+S distance t1:30 | Incline +1%
+S distance t1:30 | Incline +1%
+A walk t1:30
+B Block 2 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t8:00
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Go as far as you can
+S distance t1:30 | Start at 6% (PW @ 8%)
+S distance t1:30 | Incline -1%
+S distance t1:30 | Incline -1%
+S distance t1:30 | Incline -1%
+S distance t1:30 | Incline -1%
+S distance t1:30 | Incline -1%
+A walk t1:30
+B Block 4 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t7:00
+S all_out t1:00 | PW @ 10%+
+# 16
+B Block 1 | 0 | 1 | Adjust base to settle toward zone 3
+S push t3:00 | PW @ 4%+
+S base t1:30
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 2 | Hold or raise push and all out
+S push t0:30 | PW @ 8%+
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A push t0:30 | PW @ 8%+
+A walk t1:30
+B Block 3 | 0 | 1 | Adjust base to settle toward zone 3
+S push t3:00 | PW @ 4%+
+S base t1:30
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 4 | 0 | 2 | Hold or raise push and all out
+S push t0:30 | PW @ 8%+
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A push t0:30 | PW @ 8%+
+A walk t1:30
+B Block 5 | 0 | 1 | Adjust base to settle toward zone 3
+S push t3:00 | PW @ 4%+
+S base t1:30
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 6 | 0 | 2 | Hold or raise all out
+S all_out t0:30 | PW @ 10%+
+S walk t0:30
+A all_out t0:30 | PW @ 10%+
+# 17
+B Block 1 | 17:30 | until | Hold intensities as the block goes
+S push d0.3 | PW 0.15 mi @ 4%+
+S push_all_out d0.2 | PW 0.1 mi @ 4-10%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk t1:00
+A walk t1:30
+B Block 2 | 0 | 4 | Hold intensities as the block goes
+S push t1:30 | PW @ 5%+
+S push_all_out t1:00 | PW @ 5-10%+
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A base t1:00 | Bonus
+A all_out t0:30 | PW @ 10%+
+# 18
+B Block 1 | 0 | 5 | Your intensity. Go as far as you can
+S distance t1:00
+S walk t1:00 | Back to base as quickly as possible
+A distance t1:00
+A walk t1:30
+B Block 2 | 0 | 3 | Match or beat block 1
+S distance t2:00
+S walk t1:00 | Back to base as quickly as possible
+A distance t2:00
+A walk t1:30
+B Block 3 | 0 | 2 | Match or beat block 2
+S distance t3:00
+S walk t1:00 | Back to base as quickly as possible
+A distance t2:00
+A all_out t1:00 | PW @ 10%+
+# 19
+B Block 1 | 14:00 | until | Adjust base to settle toward zone 3 between pushes
+S push d0.4 | PW 0.2 mi @ 4%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 2 | 14:00 | until | Adjust incline to reach zone 4 on the power walk
+S custom[Power walk] d0.1 | @ 8%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 0 | 4 | Hold or raise all out
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A all_out t0:30 | PW @ 10%+
+# 20
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t8:00
+A walk t1:30
+B Block 2 | 0 | 4 | Hold or raise intensity as the block goes
+S all_out t0:30 | PW @ 10%+
+S walk t0:30
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t8:00
+A walk t1:30
+B Block 4 | 0 | 4 | Hold or raise intensity as the block goes
+S all_out t0:30 | PW @ 10%+
+S walk t0:30
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 5 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t7:30
+S all_out t0:30 | PW @ 10%+
+# 21
+B Block 1 | 0 | 1 | Build every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Find a pace you can hold for 5:00. Go as far as you can
+S distance t5:00
+A walk t1:30
+C Block 3 | 1 | Build every minute
+C Block 4 | 2 | Hold it for 5:00. Match or beat block 2
+C Block 5 | 1 | Build every minute
+B Block 6 | 0 | 1 | Hold it for 5:00. Match or beat block 4
+S distance t4:00
+S all_out t1:00 | PW @ 10%+
+# 22
+B Block 1 | 0 | 2 | Hold or raise push intensity each round
+S push t2:00 | PW @ 5%+
+S base t1:00
+A push t2:00 | PW @ 5%+
+A walk t1:30
+B Block 2 | 4:30 | until | Hold push and base speed as incline rises
+S push d0.1 | PW 0.05 mi @ 6%+. Incline +1% each round
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+C Block 3 | 1 | Hold or raise push intensity each round
+C Block 4 | 2 | Hold push and base speed as incline rises
+B Block 5 | 0 | 1 | Choose your own adventure
+S distance t7:30
+S all_out t0:30 | PW @ 10%+
+# 23
+B Block 1 | 10:00 | until | Accumulate as much distance as possible
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 2 | 7:00 | until | Hold or raise push and all out
+S push d0.1 | PW 0.05 mi @ 8%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | PW 0.05 mi
+A walk t1:30
+C Block 3 | 1 | Match or beat block 1
+B Block 4 | 6:30 | until | Hold or raise push and all out
+S push d0.1 | PW 0.05 mi @ 8%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | PW 0.05 mi
+A all_out t0:30 | PW @ 10%+
+# 24
+B Block 1 | 0 | 3 | Accumulate as much distance as possible
+S push t2:00 | PW @ 5%+
+S base t1:00
+A push t1:00 | Bonus. PW @ 6%+
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Your intensity. Match or beat half of block 1's distance
+S distance t6:00
+A walk t1:30
+C Block 3 | 1 | Accumulate as much distance as possible
+B Block 4 | 0 | 1 | Your intensity. Match or beat half of block 3's distance
+S distance t5:00
+S all_out t1:00 | PW @ 10%+
+# 25
+B Block 1 | 12:00 | until | As many rounds as possible
+S push d0.2 | PW 0.1 mi @ 6%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 2 | 12:00 | until | 6 rounds, then keep going until time is called
+S base d0.1 | Incline 7%, down 1% each round (PW 0.05 mi @ 9%+)
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 11:30 | until | Hold or raise all out each round
+S push d0.1 | PW 0.05 mi @ 6%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | PW 0.05 mi
+A all_out t0:30 | PW @ 10%+
+# 27
+B Block 1 | 0 | 1 | Build every 2 minutes
+S base t2:00
+S base_push t2:00 | PW @ 1-5%
+S push t2:00 | PW @ 5%+
+S push_all_out t2:00 | PW @ 5-10%
+A walk t1:30
+B Block 2 | 0 | 1 | Find a pace you can hold for 4:00
+S distance t4:00
+A walk t1:30
+C Block 3 | 1 | Build every 2 minutes
+C Block 4 | 2 | Find a pace you can hold for 4:00
+B Block 5 | 0 | 1 | Build every 2 minutes
+S base t2:00
+S base_push t2:00 | PW @ 1-5%
+S push t2:00 | PW @ 5%+
+S push_all_out t1:00 | PW @ 5-10%
+S all_out t1:00 | PW @ 10%+
+# 28
+B Block 1 | 0 | 1 | Accumulate as much distance as possible
+S push t1:30 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+S push t1:30 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+A walk t1:15
+B Block 2 | 0 | 1 | Your intensity. Double block 1's distance
+S distance t11:30
+A walk t1:30
+C Block 3 | 1 | Accumulate as much distance as possible
+B Block 4 | 0 | 1 | Your intensity. Double block 3's distance
+S distance t10:30
+S all_out t1:00 | PW @ 10%+
+# 29
+B Block 1 | 0 | 1 | Hold or raise push intensity as base grows
+S push t3:00 | PW @ 4%+
+S base t0:30
+S push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 2 | 0 | 1 | Hold or raise push intensity as base grows
+S push t3:00 | PW @ 4%+
+S base t1:00
+S push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 3 | 0 | 1 | Hold or raise push intensity as base grows
+S push t3:00 | PW @ 4%+
+S base t1:30
+S push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 4 | 0 | 1 | Hold or raise push intensity as base grows
+S push t3:00 | PW @ 4%+
+S base t2:00
+S push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 5 | 0 | 1 | Finish strong
+S push t2:00 | PW @ 4%+
+S all_out t1:00 | PW @ 10%+
+# 30
+B Block 1 | 18:00 | 1 | Get through as much as you can
+S push d0.5 | Part 1. PW 0.25 mi @ 4%+
+S base d0.5 | PW 0.25 mi
+S push d0.25 | Part 2. PW 0.13 mi @ 5%+
+S base d0.25 | PW 0.13 mi
+S push d0.1 | Part 3. PW 0.05 mi @ 6%+
+S base d0.1 | PW 0.05 mi
+S distance r | Bonus. Tread until time is called
+A walk t1:30
+B Block 2 | 17:15 | 1 | Get through as much as you can (reverse order)
+S push d0.1 | Part 3. PW 0.05 mi @ 6%+
+S base d0.1 | PW 0.05 mi
+S push d0.25 | Part 2. PW 0.13 mi @ 5%+
+S base d0.25 | PW 0.13 mi
+S push d0.5 | Part 1. PW 0.25 mi @ 4%+
+S base d0.5 | PW 0.25 mi
+S distance r | Bonus. Tread until time for the finisher
+A all_out t0:45 | PW @ 10%+
+# 31
+B Block 1 | 0 | 2 | Hold or raise push intensity each round
+S push t2:00 | PW @ 5%+
+S base t3:00
+A push t2:00 | PW @ 5%+
+A walk t1:30
+B Block 2 | 0 | 2 | Remember your speeds at each incline, then hold or beat them
+S distance t1:00 | Start incline
+S distance t1:00 | Incline +1%
+S distance t1:00 | Incline +1%
+S distance t1:00 | Incline +1%
+S distance t1:00 | Incline +1%. Remember speeds
+S walk t2:00
+B Block 3 | 0 | 3 | Hold or raise all out each round
+S push t1:00 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A push t1:00 | PW @ 6%+
+A all_out t1:00 | PW @ 10%+
+# 32
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t6:30
+A walk t1:30
+B Block 2 | 0 | 6 | Match or beat block 1
+S push t0:30 | PW @ 8%+
+S base t0:30
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 2
+S distance t6:30
+A walk t1:30
+C Block 4 | 2 | Match or beat block 3
+B Block 5 | 0 | 1 | Your choice: block 1 or 2 (this is block 1). Match or beat block 4
+S distance t6:00
+S all_out t0:30 | PW @ 10%+
+# 33
+B Part 1 | 0 | 3 | Your intensity. Make it to the bonus
+S distance d0.4 | PW 0.2 mi
+S walk d0.1 | PW 0.05 mi. Back to base when ready
+B Part 2 | 0 | 3 | Your intensity. Make it to the bonus
+S distance t4:00
+S walk t1:00 | Back to base when ready
+A distance r | Bonus. Tread until 33:30 is called
+A walk t1:30
+B Block 2 | 0 | 1 | Hold or raise intensity on the second effort
+S push t0:45 | PW @ 8%+
+S all_out t0:45 | PW @ 10%+
+S walk t0:30
+S push t0:45 | PW @ 8%+
+S all_out t0:45 | PW @ 10%+
+# 34
+B Block 1 | 0 | 2 | Hold or raise intensities each round
+S base_push t0:30 | PW @ 1-8%
+S push t0:30 | PW @ 8%+
+S push_all_out t0:30 | PW @ 8-10%
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A base_push t0:30 | PW @ 1-8%
+A push t0:30 | PW @ 8%+
+A push_all_out t0:30 | PW @ 8-10%
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Accumulate as much distance as possible
+S distance t4:30
+A walk t1:30
+C Block 3 | 1 | Hold or raise intensities each round
+B Block 4 | 0 | 1 | Match or beat block 2
+S distance t4:30
+A walk t1:30
+B Block 5 | 0 | 2 | Hold or raise intensities each round
+S base_push t0:30 | PW @ 1-8%
+S push t0:30 | PW @ 8%+
+S push_all_out t0:30 | PW @ 8-10%
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A base_push t0:30 | Bonus. PW @ 1-8%
+A push t0:30 | PW @ 8%+
+A push_all_out t0:30 | PW @ 8-10%
+A all_out t0:30 | PW @ 10%+
+# 35
+B Block 1 | 0 | 3 | Accumulate as much distance as possible
+S push t3:00 | PW @ 4%+
+S base t1:30
+A push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 2 | 0 | 3 | Match or beat block 1
+S distance t4:00
+S base t1:30
+A walk t1:00
+B Block 3 | 0 | 2 | Hold or raise all out as the block goes
+S all_out t0:45 | PW @ 10%+
+S walk t0:30
+A all_out t0:45 | PW @ 10%+
+# 36
+B Block 1 | 8:30 | until | Accumulate as much distance as possible
+S push d0.1 | PW 0.05 mi @ 4%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+C Block 2 | 1 | Match or beat block 1
+B Block 3 | 8:30 | until | Accumulate as much distance as possible
+S push d0.2 | PW 0.1 mi @ 4%+
+S base d0.2 | PW 0.1 mi
+A walk t1:30
+B Block 4 | 8:00 | until | Match or beat block 3
+S push d0.2 | PW 0.1 mi @ 4%+
+S base d0.2 | PW 0.1 mi
+A all_out t0:30 | PW @ 10%+
+# 37
+B Block 1 | 0 | 1 | Your intensity. Ease base as needed to settle toward zone 3 between treads
+S distance t5:00
+S base t4:30
+S distance t5:00
+A walk t1:30
+B Block 2 | 14:30 | until | Raise push speed as much as you can each round
+S push d0.2 | PW 0.1 mi @ 4%+. Push incline +1% each round
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 0 | 2 | Raise all out intensity in part 2
+S all_out t1:00 | Part 1. PW @ 10%+
+S walk t1:00
+A all_out t0:30 | Part 2. PW @ 10%+
+A walk t0:30
+A all_out t0:30 | PW @ 10%+
+A walk t0:30
+A all_out t0:30 | PW @ 10%+
+# 38
+B Block 1 | 0 | 1 | Hold base speed as incline rises
+S base t2:00
+S base t2:00 | Incline 2% (PW @ 2-4%+)
+S base t2:00 | Incline 3% (PW @ 3-5%+)
+S base t2:00 | Incline 4% (PW @ 4-6%+)
+A walk t1:30
+B Block 2 | 0 | 1 | Build every 2 minutes
+S base t2:00
+S base_push t2:00 | PW @ 1-5%
+S push t2:00 | PW @ 5%+
+S push_all_out t2:00 | PW @ 5-10%
+A walk t1:30
+C Block 3 | 1 | Hold base speed as incline rises
+B Block 4 | 0 | 1 | Build every 2 minutes
+S base t2:00
+S base_push t2:00 | PW @ 1-5%
+S push t2:00 | PW @ 5%+
+S push_all_out t1:30 | PW @ 5-10%
+S all_out t0:30 | PW @ 10%+
+# 39
+B Block 1 | 17:00 | until | Hold push intensity. Ease base to settle toward zone 3
+S push d0.4 | PW 0.2 mi @ 4%+
+S base d0.2 | PW 0.1 mi
+A walk t2:00
+B Block 2 | 0 | 3 | Your intensity. Ease base each round to hold your tread pace
+S distance t3:30
+S base t0:30
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Build every 30 seconds
+S base t0:30
+S base_push t0:30 | PW @ 1-8%
+S push t0:30 | PW @ 8%+
+S push_all_out t0:30 | PW @ 8-10%
+S all_out t0:30 | PW @ 10%+
+# 40
+B Block 1 | 0 | 2 | Hold push intensity each round
+S push t0:30 | PW @ 8%+
+S base t0:30
+A push t0:30 | Bonus. PW @ 8%+
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Hold push intensity each round
+S push t3:00 | PW @ 4%+
+S base t1:00
+S push t3:00 | PW @ 4%+
+A walk t1:30
+C Block 3 | 1 | Hold push intensity each round
+C Block 4 | 2 | Hold push intensity each round
+C Block 5 | 1 | Hold push intensity each round
+B Block 6 | 0 | 2 | Hold push intensity each round
+S push t2:00 | PW @ 5%+
+S base t1:00
+A all_out t1:00 | PW @ 10%+
+# 41
+B Block 1 | 0 | 1 | Your intensity. Hold it on the second effort
+S distance t4:00
+S base t1:00
+S distance t4:00
+A walk t1:30
+B Block 2 | 0 | 2 | Hold or raise block 1 intensity and keep it up
+S push t3:00 | PW @ 4%+
+S base t1:30
+A push t3:00 | PW @ 4%+
+A walk t1:30
+B Block 3 | 0 | 3 | Hold or raise block 2 intensity and keep it up
+S push t2:00 | PW @ 5%+
+S base t2:00
+A all_out t1:00 | PW @ 10%+
+# 43
+B Block 1 | 12:00 | 1 | 1 mile incline challenge. Your speed, adjust as the incline changes
+S distance d0.1 | Part 1. Start incline
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S walk t1:00
+S distance d0.1 | Part 2. Incline 5% (PW @ 5%)
+S distance d0.1 | Incline -1%
+S distance d0.1 | Incline -1%
+S distance d0.1 | Incline -1%
+S distance d0.1 | Incline -1%
+S distance r | Bonus. Walk or tread until time is called
+A walk t1:30
+B Block 2 | 11:00 | until | Hold or raise all out intensity
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 0 | 5 | Raise push and hold base each round
+S push t0:30 | PW @ 8%+
+S base t2:00
+A all_out t0:30 | PW @ 10%+
+# 44
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t4:00 | Incline 3% (PW @ 5%+)
+A walk t1:30
+B Block 2 | 0 | 5 | Hold push and base intensity
+S push t1:00 | PW @ 6%+
+S base t1:00
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+C Block 3 | 1 | Your intensity. Match or beat block 1
+C Block 4 | 2 | Hold push and base intensity
+B Block 5 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t3:30 | Incline 3% (PW @ 5%+)
+S all_out t0:30 | Incline 3% (PW @ 10%+)
+# 45
+B Block 1 | 6:30 | until | Hold push intensity. Ease base to settle toward zone 3
+S push d0.1 | PW 0.05 mi @ 8%
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 2 | 0 | 1 | Your intensity, faster every 30 seconds
+S distance t6:30 | Speed +0.1-0.2 mph (PW +0.5-1%) every 0:30
+A walk t1:30
+C Block 3 | 1 | Hold push intensity. Ease base to settle toward zone 3
+C Block 4 | 2 | Your intensity, faster every 30 seconds
+B Block 5 | 6:30 | until | Your choice: block 1 or 2 (this is block 1)
+S push d0.1 | PW 0.05 mi @ 8%
+S base d0.1 | PW 0.05 mi
+A all_out t0:30 | PW @ 10%+
+# 46
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t14:30
+A walk t1:30
+B Block 2 | 0 | 4 | Hold all out intensity
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t14:00
+S all_out t0:30 | PW @ 10%+
+# 47
+B Block 1 | 0 | 1 | Your intensity. Hold it for the whole block
+S distance t5:00
+A walk t1:30
+B Block 2 | 0 | 2 | Hold base speed on the incline
+S base t1:00 | Incline 6% (PW @ 8%+)
+S base t1:00
+A base t1:00 | Incline 6% (PW @ 8%+)
+A walk t1:30
+B Block 3 | 0 | 3 | Hold all out intensity
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A all_out t0:30 | PW @ 10%+
+A walk t1:30
+C Block 4 | 1 | Your intensity. Hold it for the whole block
+C Block 5 | 2 | Hold base speed on the incline
+B Block 6 | 0 | 3 | Hold all out intensity
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A all_out t0:30 | PW @ 10%+
+# 48
+B Block 1 | 0 | 2 | Your speed. Every 5:00 pick an incline for 1:30, then back to 1%
+S distance t5:00
+S custom[Your choice incline] t1:30 | Then back to 1%
+A distance t5:00
+A walk t1:30
+B Block 2 | 0 | 2 | Your speed. Every 5:00 surge for 1:30, then back to your starting speed
+S distance t5:00
+S custom[Your choice speed surge] t1:30
+A distance t5:00
+A all_out t1:00 | PW @ 10%+
+# 50
+B Block 1 | 0 | 2 | Hold or raise all out intensity
+S push t1:00 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Your intensity. Hold it for the whole block
+S distance t5:00
+A walk t1:30
+C Block 3 | 1 | Hold or raise all out intensity
+C Block 4 | 2 | Your intensity. Hold it for the whole block
+B Block 5 | 0 | 2 | Hold or raise all out intensity
+S push t1:00 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A all_out t1:00 | PW @ 10%+
+# 51
+B Round 1 | 0 | 1 | Hold or raise intensities each round (37:00 total)
+S base d0.3 | PW 0.15 mi
+S base_push d0.3 | PW 0.15 mi @ 3-6%
+S push d0.3 | PW 0.15 mi @ 6%+
+S push_all_out d0.3 | PW 0.15 mi @ 6-10%
+S walk r | Until ready for the next round
+B Round 2 | 0 | 1 | Hold or raise intensities each round
+S base d0.2 | PW 0.1 mi
+S base_push d0.2 | PW 0.1 mi @ 3-6%
+S push d0.2 | PW 0.1 mi @ 6%+
+S push_all_out d0.2 | PW 0.1 mi @ 6-10%
+S walk r | Until ready for the next round
+B Round 3 | 12:00 | until | Repeat round 3 until time for the finisher (about 12 min, adjust in the editor)
+S base d0.1 | PW 0.05 mi
+S base_push d0.1 | PW 0.05 mi @ 3-6%
+S push d0.1 | PW 0.05 mi @ 6%+
+S push_all_out d0.1 | PW 0.05 mi @ 6-10%
+S walk r | Until ready for the bonus
+A all_out t1:00 | PW @ 10%+
+# 53
+B Block 1 | 14:00 | 1 | Your intensity. Finish the distance as fast as you can
+S distance d1.0 | PW 0.5 mi
+S distance r | Bonus. Walk or tread until time is called
+A walk t1:30
+B Block 2 | 12:00 | until | Your intensity. Finish the distance as fast as you can
+S distance d0.1 | Start incline (PW 0.25 mi total)
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S distance d0.1 | Incline +1%
+S walk d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 9:30 | until | Your intensity. Finish the distance as fast as you can
+S distance d0.25 | PW 0.13 mi
+S walk d0.1 | PW 0.05 mi
+S distance d0.25 | PW 0.13 mi
+S walk d0.1 | PW 0.05 mi
+A all_out t0:30 | PW @ 10%+
+# 54
+B Block 1 | 0 | 3 | Hold or raise push intensity as base grows
+S push t2:00 | PW @ 5%+
+S base t1:00
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 3 | Hold or raise push intensity as base grows
+S push t2:00 | PW @ 5%+
+S base t1:30
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 3 | Hold or raise push intensity as base grows
+S push t2:00 | PW @ 5%+
+S base t2:00
+A all_out t0:30 | PW @ 10%+
+# 55
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t7:00
+A walk t1:30
+B Block 2 | 5:00 | 1 | Finish the distance as fast as you can
+S push_all_out d0.25 | PW 0.13 mi @ 6-10%
+S walk t1:00
+S distance r | Bonus. Tread until time is called
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Match or beat block 1
+S distance t7:30
+A walk t1:30
+C Block 4 | 2 | Finish the distance as fast as you can
+B Block 5 | 0 | 1 | Your intensity. Match or beat block 3
+S distance t7:00
+S all_out t1:00 | PW @ 10%+
+# 56
+B Block 1 | 0 | 3 | Set your push intensity on the first one and hold it
+S push t1:30 | PW @ 6%+
+S base t1:00
+A push t1:00 | Bonus. PW @ 6%+
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Hold base speed as the incline changes
+S base t7:00 | Incline +1% every 1:00
+S walk t1:00
+S base t7:00 | Start at 7% (PW @ 7-10%), incline -1% every 1:00
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 3 | Match or beat block 1 push intensity
+S push t1:00 | PW @ 6%+
+S base t1:30
+A push t1:00 | Bonus. PW @ 6%+
+A all_out t1:00 | PW @ 10%+
+# 57
+B Block 1 | 0 | 1 | Raise push intensity as the efforts get shorter
+S push t1:30 | PW @ 6%+
+S base t1:00
+S push t1:00 | PW @ 6%+
+S base t1:00
+S push t0:30 | PW @ 8%+
+S base t1:00
+A push t1:30 | Round 2. PW @ 6%+
+A base t1:00
+A push t1:00 | PW @ 6%+
+A base t1:00
+A push t0:30 | PW @ 8%+
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 1 | Hold base speed as the incline rises
+S base t1:30 | Incline 5% (PW @ 7%+)
+S base t1:00
+S base t1:00 | Incline 6% (PW @ 8%+)
+S base t1:00
+S base t0:30 | Incline 7% (PW @ 9%+)
+S base t1:00
+A base t1:30 | Round 2. Incline 5% (PW @ 7%+)
+A base t1:00
+A base t1:00 | Incline 6% (PW @ 8%+)
+A base t1:00
+A base t0:30 | Incline 7% (PW @ 9%+)
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Raise intensity as the block goes
+S push_all_out t1:30 | PW @ 6-10%+
+S walk t1:00
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+S all_out t0:30 | PW @ 10%+
+S walk t1:00
+A push_all_out t1:30 | Round 2. PW @ 6-10%+
+A walk t1:00
+A all_out t1:00 | PW @ 10%+
+A walk t1:00
+A all_out t0:30 | PW @ 10%+
+A walk t0:30 | Bonus
+A all_out t0:30 | PW @ 10%+
+# 58
+B Block 1 | 0 | 3 | Hold push and base speed as incline rises
+S push t1:00 | PW @ 6%+. Incline +1% each round
+S base t1:00 | Incline +1% each round
+A all_out t0:30 | Bonus. PW @ 10%+
+A walk t1:15
+B Block 2 | 0 | 1 | Your intensity. Go as far as you can
+S distance t11:00
+A walk t1:30
+C Block 3 | 1 | Hold push and base speed as incline rises
+B Block 4 | 0 | 1 | Your intensity. Match or beat block 2
+S distance t10:15
+S all_out t0:45 | PW @ 10%+
+# 59
+B Block 1 | 0 | 1 | Your intensity. Go as far as you can
+S distance t12:00
+A walk t1:30
+B Block 2 | 12:00 | until | As many rounds as possible. Count them
+S push d0.1 | PW 0.05 mi @ 6%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 3 | 0 | 1 | Your choice: block 1 or 2 (this is block 1). Match or beat it
+S distance t11:00
+S all_out t1:00 | PW @ 10%+
+# 60
+B Block 1 | 0 | 1 | Hold push intensity as the pushes get longer
+S push t1:00 | PW @ 6%+
+S base t1:30
+S push t2:00 | PW @ 5%+
+S base t1:30
+S push t3:00 | PW @ 4%+
+S base t1:30
+A walk t1:00
+B Block 2 | 0 | 1 | Match or beat all out intensity on the second effort
+S all_out t0:30 | PW @ 10%+
+S walk t0:30
+S all_out t0:30 | PW @ 10%+
+A walk t1:15
+C Block 3 | 1 | Hold push intensity as the pushes get longer
+C Block 4 | 2 | Match or beat all out intensity on the second effort
+B Block 5 | 0 | 1 | Hold push intensity as the pushes get longer
+S push t1:00 | PW @ 6%+
+S base t1:30
+S push t2:00 | PW @ 5%+
+S base t1:30
+S push t3:00 | PW @ 4%+
+S base t1:00 | Bonus
+S all_out t0:30 | PW @ 10%+
+# 62
+B Block 1 | 0 | 1 | Your speed. Go as far as you can as the incline rises
+S distance t8:00 | Incline +1% every 1:00
+A walk t1:30
+B Block 2 | 8:00 | 1 | Go harder than block 1 to finish its distance faster
+S distance r | Cover block 1's distance, then tap Next
+S walk r | Bonus. Walk or tread until time is called
+A walk t1:30
+B Block 3 | 0 | 2 | Accumulate as much distance as possible
+S push t2:00 | Incline 3% (PW @ 8%+)
+S base t1:00
+A push t2:00 | Incline 3% (PW @ 8%+)
+A walk t1:30
+B Block 4 | 0 | 2 | Match or beat block 3
+S push t2:00 | PW @ 5%+
+S base t1:00
+A push t1:00 | Bonus. PW @ 6%+
+A all_out t1:00 | PW @ 10%+
+# 63
+B Block 1 | 0 | 3 | Your speed. Surge for 15 seconds every 3:15, then back to your starting speed
+S distance t3:15
+S custom[Speed surge] t0:15
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 4 | Your speed. Surge for 15 seconds every 2:15, then back to your starting speed
+S distance t2:15
+S custom[Speed surge] t0:15
+A push t0:30 | Bonus. PW @ 8%+
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 3 | Your choice: block 1 or 2 (this is block 1). Hold it after each surge
+S distance t3:15
+S custom[Speed surge] t0:15
+A all_out t1:00 | PW @ 10%+
+# 64
+B Block 1 | 0 | 3 | Hold or raise push intensity
+S push t1:00 | PW @ 6%+
+S base t1:00
+A push t1:00 | PW @ 6%+
+A walk t1:30
+B Strength prep | 14:30 | 1 | Your speed. Finish the mile as fast as you can (or start at 4% and drop 1% each quarter)
+S distance d0.25 | Incline 8% (PW 12%)
+S distance d0.25 | Incline -2%
+S distance d0.25 | Incline -2%
+S distance d0.25 | Incline -2%
+S distance r | Bonus. Walk or tread until time is called
+A walk t1:30
+B Block 3 | 0 | 1 | Your intensity. Hold it for the whole block
+S distance t11:00
+A walk t1:30
+B Block 4 | 0 | 1 | Build every 30 seconds
+S base t0:30
+S base_push t0:30 | PW @ 1-8%
+S push t0:30 | PW @ 8%+
+S push_all_out t0:30 | PW @ 8-10%
+S all_out t0:30 | PW @ 10%+
+# 65
+B Part 1 | 0 | 2 | Hold intensities. Get through as much as you can (38:10 total)
+S push d0.3 | PW 0.15 mi @ 4%+
+S base d0.3 | PW 0.15 mi
+A walk r | Until ready for the next part
+B Part 2 | 0 | 3 | Hold intensities
+S push d0.2 | PW 0.1 mi @ 5%+
+S base d0.2 | PW 0.1 mi
+A walk r | Until ready for the next part
+B Part 3 | 0 | 4 | Hold intensities
+S push d0.1 | PW 0.05 mi @ 8%+
+S base d0.1 | PW 0.05 mi
+A walk r | Until ready for the bonus
+B Bonus | 8:00 | until | Your choice: all outs, or tread until time for the finisher (about 8 min, adjust in the editor)
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk d0.1 | PW 0.05 mi. Back to base when ready
+A all_out t1:00 | PW @ 10%+
+# 66
+B Block 1 | 0 | 1 | Tread for distance. Remember your number
+S distance t7:00
+A walk t1:30
+B Block 2 | 0 | 2 | All outs
+S all_out t0:30
+S walk t1:00
+A all_out t0:30
+A walk t1:30
+C Block 3 | 1 | Match or beat block 1
+C Block 4 | 2 | All outs
+C Block 5 | 1 | Match or beat block 3
+B Block 6 | 0 | 2 | All outs
+S all_out t0:30
+S walk t1:00
+A all_out t0:30 | Last one
+# 71
+B Block 1 | 0 | 1 | Build every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t0:30
+A walk t2:00
+B Block 2 | 14:00 | until | Repeat until time is called
+S push k0.16 | PW 0.08 km @ 8%+
+S base k0.24 | PW 0.12 km
+A walk t1:30
+B Block 3 | 10:30 | until | Repeat until time is called
+S push k0.24 | PW 0.12 km @ 8%+
+S base k0.16
+A walk t1:30
+B Block 4 | 0 | 1 | Build every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t0:30 | Last one
+# 72
+B Block 1 | 0 | 1 | Push, base, push
+S push t2:00 | PW @ 5%+
+S base t1:00
+S push t2:00 | PW @ 5%+
+A walk t1:30
+B Block 2 | 0 | 5 | Base. Increase incline 1% every minute
+S base t1:00 | Incline +1%
+A walk t1:30
+B Block 3 | 0 | 2 | All outs
+S all_out t1:00
+S walk t1:00
+A all_out t1:00
+A walk t1:30
+C Block 4 | 1 | Push, base, push
+C Block 5 | 2 | Base. Increase incline 1% every minute
+B Block 6 | 0 | 2 | All outs
+S all_out t1:00
+S walk t1:00
+A all_out t1:00 | Last one
+# 74
+B Block 1 | 0 | 1 | Prime body for the benchmark
+S push t1:00 | PW @ 6%+
+S walk t1:00
+S push_all_out t1:00 | PW @ 8-10%
+S walk t1:00
+S all_out t1:00 | PW @ 10%+
+A walk t2:00
+B Block 2 | 14:00 | 1 | 1 mile benchmark. Your own strategy, finish ASAP
+S distance d1 | PW 0.5 mi @ 4%+. Check and remember your time
+S distance r | Bonus: 0.1 mi tread, 0:30 walk, until time is called
+A walk t2:00
+B Block 3 | 0 | 3 | Hold push and all out intensities
+S push t2:00 | PW @ 5%+
+S all_out t1:00 | PW @ 10%+
+S walk t1:00
+A push t2:00 | Bonus. PW @ 5%+
+A all_out t1:00 | Finisher. PW @ 10%+
+# 75
+B Block 1 | 0 | 1 | Your own intensity to prime for the benchmark
+S distance t4:30
+A walk t2:00
+B Buy-in | 0 | 1 | Gauge a speed for the benchmark
+S distance t1:00
+A walk t1:00
+B 12 minute benchmark | 0 | 1 | Your own intensity. As much distance as possible
+S distance t12:00 | Check and remember your distance
+A walk t1:30
+B Block 3 | 10:30 | 1 | Your own intensity, hold or increase each round
+S distance d0.3 | PW 0.15 mi
+S walk r | Until ready for the next round
+S distance d0.2 | PW 0.1 mi
+S walk r | Until ready for the next round
+S distance d0.1 | PW 0.05 mi
+S distance r | Bonus: tread until time is called
+A walk t1:30
+B Block 4 | 0 | 1 | Your own intensity
+S distance t3:30
+S all_out t1:00 | Last one. PW @ 10%+
+# 76
+B Block 1 | 0 | 1 | Increase intensity every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+A walk t1:30
+B Block 2 | 10:30 | 1 | 0.25 mile benchmark. Finish ASAP
+S distance d0.25 | PW 0.13 mi @ 6%+. Check and remember your time
+S walk r | Until ready
+S distance r | Tread until time is called
+A walk t1:30
+C Block 3 | 2 | Repeat of the 0.25 mile benchmark
+B Block 4 | 0 | 1 | Increase intensity every minute
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 5 | 0 | 1 | Repeat of block 4
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t1:00 | Last one. PW @ 10%+
+# 77
+B Block 1 | 0 | 1 | Increase intensity every effort
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t0:30 | PW @ 10%+
+A walk t2:00
+B Block 2 | 14:00 | until | Hold push intensity. Repeat until time is called
+S push d0.1 | PW 0.05 mi @ 8%+
+S base d0.15 | PW 0.08 mi
+A walk t1:30
+B Block 3 | 10:30 | until | Hold push intensity from block 2
+S push d0.15 | PW 0.08 mi @ 8%+
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 4 | 0 | 1 | Increase intensity every effort
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t0:30 | Last one. PW @ 10%+
+# 79
+B Block 1 | 0 | 1 | Your starting intensity. Hold or increase every effort
+S distance t5:00
+S walk t1:00
+S distance t4:00
+S walk t1:00
+S distance t3:00
+S walk t1:00
+S distance t2:00
+S walk t1:00
+S distance t1:00
+A walk t1:00
+B Block 2 | 0 | 1 | Repeat of block 1
+S distance t5:00
+S walk t1:00
+S distance t4:00
+S walk t1:00
+S distance t3:00
+S walk t1:00
+S distance t2:00
+S walk t1:00
+S distance t1:00 | Last one
+# 80
+B Block 1 | 4:30 | until | Stay close to your push speed as the incline rises
+S push d0.1 | PW 0.05 mi @ 6%+. Raise push incline 2% each round
+S base d0.1 | PW 0.05 mi
+A walk t1:30
+B Block 2 | 0 | 2 | Hold or increase push intensity each round
+S push t2:00 | PW @ 5%+
+S base t1:30
+A push t2:00 | PW @ 5%+
+A walk t1:30
+C Block 3 | 1 | Repeat of block 1
+C Block 4 | 2 | Repeat of block 2
+B Block 5 | 4:00 | until | Repeat of block 1 until time for the finisher
+S push d0.1 | PW 0.05 mi @ 6%+. Raise push incline 2% each round
+S base d0.1 | PW 0.05 mi
+A all_out t0:30 | Last one. PW @ 10%+
+# 81
+B Block 1 | 22:15 | 1 | Your own intensity. Beat the previous round's time
+S distance d0.5 | PW 0.25 mi. Check and remember your time
+S walk r | Until ready for the next effort
+S distance d0.5 | PW 0.25 mi. Beat round 1
+S walk r | Until ready for the bonus
+S distance r | Bonus: 0.1 mi tread (PW 0.05 mi), walk until ready, repeat until time is called
+A walk t1:30
+B Block 2 | 13:15 | 1 | Your own intensity. Beat the previous round's time
+S distance d0.25 | PW 0.13 mi. Check and remember your time
+S walk r | Until ready for the next effort
+S distance d0.25 | PW 0.13 mi. Beat round 1
+S walk r | Until ready for the bonus
+S distance r | Bonus: 0.1 mi tread (PW 0.05 mi), walk until ready, repeat until the finisher
+A all_out t0:30 | Last one. PW @ 10%+
+# 82
+B Block 1 | 0 | 4 | Hold or increase push intensity each round
+S push t1:30 | PW @ 6%+
+S base t1:00
+A push t1:30 | PW @ 6%+
+A walk t1:30
+B Block 2 | 0 | 4 | Hold base speed
+S base t1:30 | Incline 5%. PW @ 7%+
+S base t1:00
+A base t1:30 | Incline 5%. PW @ 7%+
+A walk t1:30
+B Block 3 | 0 | 4 | Hold or increase push to all out intensity each round
+S push_all_out t1:30 | PW @ 6-10%
+S walk t1:00
+A push t1:00 | Bonus. PW @ 6%+
+A all_out t0:30 | Last one. PW @ 10%+
+# 83
+B Block 1 | 5:00 | until | Hold push to all out intensity
+S push_all_out d0.15 | PW 0.08 mi @ 6-10%
+S walk r | Until ready to repeat
+A walk t1:30
+B Block 2 | 0 | 1 | Your own intensity. As much distance as possible
+S distance t5:00
+S walk t1:30 | Get to base when ready
+S distance t5:00 | Check and remember your distance
+A walk t1:30
+C Block 3 | 1 | Repeat of block 1
+B Block 4 | 0 | 1 | Match or beat your distance from block 2
+S distance t5:00
+S walk t1:30 | Get to base when ready
+S distance t5:00
+S all_out t1:00 | Last one. PW @ 10%+. Check your distance
+# 84
+B Block 1 | 18:30 | 1 | Get through as much of the block as you can
+S push d0.1 | Round 1. PW 0.05 mi @ 6%+
+S base r | Until ready for the next round
+S push d0.2 | Round 2. PW 0.1 mi @ 5%+
+S base r | Until ready for the next round
+S push d0.3 | Round 3. PW 0.15 mi @ 5%+
+S base r | Until ready for the next round
+S push d0.4 | Round 4. PW 0.2 mi @ 4%+
+S base r | Until ready for the bonus
+S distance r | Bonus: tread until time is called
+A walk t1:30
+B Block 2 | 18:30 | 1 | Inverse of block 1. Get through as much as you can
+S push d0.4 | Round 1. PW 0.2 mi @ 4%+
+S base r | Until ready for the next round
+S push d0.3 | Round 2. PW 0.15 mi @ 5%+
+S base r | Until ready for the next round
+S push d0.2 | Round 3. PW 0.1 mi @ 5%+
+S base r | Until ready for the next round
+S push d0.1 | Round 4. PW 0.05 mi @ 6%+
+S base r | Until ready for the bonus
+S distance r | Bonus: tread until time for the finisher
+A all_out t0:30 | Last one. PW @ 10%+
+# 85
+B Block 1 | 0 | 1 | Your own intensity. As much distance as possible
+S distance t9:00 | Raise incline 1% every 0.2 mi (PW 0.1 mi). Remember your distance
+A walk t1:30
+B Block 2 | 0 | 1 | Match or beat your distance from block 1
+S distance t8:00 | Check your distance
+A walk t1:30
+C Block 3 | 1 | Repeat of block 1
+B Block 4 | 0 | 1 | Match or beat your distance from block 3
+S distance t7:00
+S all_out t1:00 | Last one. PW @ 10%+. Check your distance
+# 86
+B Block 1 | 0 | 1 | Your own intensity. Hold it for the whole block
+S distance t6:00
+A walk t1:30
+B Block 2 | 0 | 1 | Your own speed, adjust as the incline changes. Most distance
+S distance t1:00 | Incline 2% (PW @ 2%+)
+S distance t1:00 | Incline 4% (PW @ 4%+)
+S distance t1:00 | Incline 6% (PW @ 6%+)
+S distance t1:00 | Incline 4% (PW @ 4%+)
+S distance t1:00 | Incline 2% (PW @ 2%+). Remember your distance
+A walk t1:30
+B Block 3 | 4:30 | until | Hold all out intensity
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk r | Until ready to repeat
+A walk t1:30
+C Block 4 | 1 | Repeat of block 1
+C Block 5 | 2 | Repeat of block 2. Check your distance
+B Block 6 | 4:00 | until | Hold all out intensity until the finisher
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk r | Until ready to repeat
+A all_out t0:30 | Last one. PW @ 10%+
+# 88
+B Block 1 | 0 | 1 | As much distance as possible
+S distance t8:30 | Check and remember your distance
+A walk t1:30
+B Block 2 | 0 | 3 | Hold or increase all out intensity each round
+S all_out t1:00 | PW @ 10%+
+S walk t1:30
+A all_out t1:00 | PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 1 | Match or beat your distance from block 1
+S distance t8:30 | Check your distance
+A walk t1:30
+B Block 4 | 0 | 3 | Hold or increase all out intensity each round
+S all_out t1:00 | PW @ 10%+
+S walk t1:30
+A all_out t1:00 | Last one. PW @ 10%+
+# 89
+B Block 1 | 0 | 3 | As much distance as possible
+S push t2:00 | PW @ 5%+
+S base t2:00
+A walk t2:00 | Check and remember your distance
+B Block 2 | 12:00 | until | Match or beat your distance from block 1
+S push d0.2 | PW 0.1 mi @ 6%+
+S base d0.2 | PW 0.1 mi
+A walk t2:00 | Check your distance
+B Block 3 | 0 | 2 | As much distance as possible
+S push t1:00 | PW @ 6%+
+S base t1:00
+A push t1:00 | PW @ 6%+. Check and remember your distance
+A walk t1:00
+B Block 4 | 4:00 | until | Match or beat your distance from block 3
+S push d0.1 | PW 0.05 mi @ 8%+
+S base d0.1 | PW 0.05 mi
+A all_out t1:00 | Last one. PW @ 10%+. Check your distance
+# 90
+B Block 1 | 0 | 1 | Increase push intensity
+S push t3:00 | PW @ 4%+
+S base t1:00
+S push t2:00 | PW @ 5%+
+S base t1:00
+S push t1:00 | PW @ 6%+
+S base t1:00
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 2 | Hold base speed as the incline changes
+S base t1:00
+S base t1:00 | Incline 3% (PW @ 5%+)
+S base t1:00 | Incline 5% (PW @ 7%+)
+A walk t1:30
+C Block 3 | 1 | Repeat of block 1
+B Block 4 | 0 | 2 | Hold base speed as the incline changes
+S base t1:00
+S base t1:00 | Incline 3% (PW @ 5%+)
+S base t1:00 | Incline 5% (PW @ 7%+)
+# 91
+B Block 1 | 0 | 2 | Hold push intensity
+S push t3:00 | PW @ 4%+
+S base t2:00
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 2 | 0 | 2 | Hold base speed
+S base t3:00 | Incline 3% (PW @ 5%+). Raise incline 1% every minute
+S base t2:00
+A all_out t1:00 | Bonus. PW @ 10%+
+A walk t1:30
+B Block 3 | 0 | 2 | Increase intensity every minute
+S base t1:00
+S push t1:00 | PW @ 6%+
+S all_out t1:00 | PW @ 10%+
+S walk t2:00
+A all_out t1:00 | Last one. PW @ 10%+
+# 92
+B Block 1 | 0 | 3 | As much distance as possible
+S push t3:00 | PW @ 4%+
+S base t3:00
+A all_out t0:30 | Bonus. PW @ 10%+. Check and remember your distance
+A walk t1:30
+B Block 2 | 18:00 | until | Match or beat your distance from block 1
+S push d0.25 | PW 0.13 mi @ 5%+
+S base d0.25 | PW 0.13 mi
+A all_out t0:30 | Last one. PW @ 10%+. Check your distance
+# 93
+B Block 1 | 10:30 | until | Increase push and hold all out intensity each round
+S push d0.15 | PW 0.08 mi @ 6%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk r | Until ready for the next round
+A walk t1:30
+B Block 2 | 0 | 1 | Tread for distance, then match or beat it in the build
+S distance t6:30 | Check and remember your distance
+S walk t1:00
+S base t1:30 | Build starts
+S base_push t1:30 | PW @ 1-6%
+S push t1:30 | PW @ 6%+
+S push_all_out t1:30 | PW @ 6-10%
+S all_out t0:30 | PW @ 10%+. Check your distance
+A walk t1:30
+B Block 3 | 10:30 | until | Hold push and increase all out intensity each round
+S push d0.15 | PW 0.08 mi @ 6%+
+S all_out d0.1 | PW 0.05 mi @ 10%+
+S walk r | Until ready for the next round
+A all_out t0:30 | Last one. PW @ 10%+
+# 94
+B Block 1 | 0 | 5 | Hold base speed as the incline increases
+S base t1:00 | Raise incline 1%
+A walk t1:30
+B Block 2 | 0 | 1 | Build. Increase intensity every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t1:00 | PW @ 10%+
+A walk t1:30
+C Block 3 | 1 | Repeat of block 1
+C Block 4 | 2 | Repeat of block 2
+C Block 5 | 1 | Repeat of block 1
+B Block 6 | 0 | 1 | Build. Increase intensity every minute
+S base t1:00
+S base_push t1:00 | PW @ 1-6%
+S push t1:00 | PW @ 6%+
+S push_all_out t1:00 | PW @ 6-10%
+S all_out t1:00 | Last one. PW @ 10%+
+# 96
+B Block 1 | 0 | 3 | Hold or increase push intensity
+S push t1:00 | PW @ 6%+
+S base t1:00
+A push t1:00 | Bonus. PW @ 6%+
+A walk t2:00
+B Block 2 | 0 | 1 | Your strategy: hit and hold, alternate push and base, or a slow build
+S distance t23:00 | PW @ 3%+. As much distance as possible. Check your distance
+A walk t1:30
+B Block 3 | 0 | 2 | Hold or increase all out intensity
+S all_out t1:00 | PW @ 10%+
+S walk t1:15
+A all_out t1:00 | Last one. PW @ 10%+

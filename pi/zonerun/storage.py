@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -128,13 +129,13 @@ class Storage:
 
     # ---- planned workouts -------------------------------------------------------
 
-    def seed_plans(self, starters: list[dict]) -> None:
-        """Add the starter workouts once (not again if someone deletes them)."""
-        if self.db.execute("SELECT 1 FROM meta WHERE key = 'plans_seeded'").fetchone():
+    def seed_plans(self, starters: list[dict], key: str = "plans_seeded") -> None:
+        """Add a set of workouts once (not again if someone deletes them). `key` names the set."""
+        if self.db.execute("SELECT 1 FROM meta WHERE key = ?", (key,)).fetchone():
             return
         for p in starters:
             self.add_plan(p)
-        self.db.execute("INSERT INTO meta (key, value) VALUES ('plans_seeded', '1')")
+        self.db.execute("INSERT INTO meta (key, value) VALUES (?, '1')", (key,))
         self.db.commit()
 
     @staticmethod
@@ -142,7 +143,10 @@ class Storage:
         return {"id": row["id"], **json.loads(row["body"]), "updated": row["updated"]}
 
     def plans(self) -> list[dict]:
-        return [self._plan(r) for r in self.db.execute("SELECT * FROM plans ORDER BY name COLLATE NOCASE")]
+        rows = [self._plan(r) for r in self.db.execute("SELECT * FROM plans")]
+        # Natural order, so "Card 9" comes before "Card 10"
+        return sorted(rows, key=lambda p: [int(t) if t.isdigit() else t.lower()
+                                           for t in re.split(r"(\d+)", p["name"])])
 
     def plan(self, plan_id: int) -> dict | None:
         row = self.db.execute("SELECT * FROM plans WHERE id = ?", (plan_id,)).fetchone()

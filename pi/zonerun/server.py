@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from .export import to_csv, to_tcx
 from .heart_rate import BleHeartRate, HeartRateSource, SimulatedHeartRate
 from .settings import SettingsStore
+from .cards import load_cards
 from .plans import STARTERS, PlanRunner, clean_plan, planned_seconds
 from .storage import Storage
 from .treadmill import Treadmill
@@ -52,6 +53,7 @@ class ZoneRun:
         self.engine = WorkoutEngine()
         self._migrate_single_user()
         self.storage.seed_plans([clean_plan(p) for p in STARTERS])
+        self.storage.seed_plans(load_cards(), key="cards_seeded")
         self.selected_plan: dict | None = None   # picked for the next workout
         # Bands heard nearby that nobody has registered yet: address -> {name, rssi, seen}
         self.new_bands: dict[str, dict] = {}

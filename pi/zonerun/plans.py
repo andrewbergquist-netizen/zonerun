@@ -44,7 +44,7 @@ def clean_step(s: dict) -> dict:
     measure = s.get("measure") if s.get("measure") in MEASURES else "time"
     value = 0.0 if measure == "ready" else _num(s.get("value"), 1, 6 * 3600 if measure == "time" else 50000, 60)
     out = {"effort": effort, "measure": measure, "value": round(value, 1),
-           "note": str(s.get("note") or "")[:60]}
+           "note": str(s.get("note") or "")[:100]}
     label = str(s.get("label") or "")[:30]
     if label:
         out["label"] = label
@@ -64,7 +64,7 @@ def clean_plan(p: dict) -> dict:
         if repeat == 0 and not cap:
             repeat = 1          # "until time is called" needs a time
         blocks.append({"name": str(b.get("name") or f"Block {i + 1}")[:30], "cap_s": cap, "repeat": repeat,
-                       "goal": str(b.get("goal") or "")[:80], "steps": steps, "after": after})
+                       "goal": str(b.get("goal") or "")[:120], "steps": steps, "after": after})
     if not blocks:
         raise ValueError("a workout needs at least one step")
     return {"name": " ".join(str(p.get("name") or "Workout").split())[:40] or "Workout", "blocks": blocks}
@@ -212,6 +212,51 @@ class PlanRunner:
 
     # ---- for the screen -----------------------------------------------------
 
+    def _first_from(self, block: int) -> dict | None:
+        """First step of a block (or of a later one, skipping empty blocks)."""
+        for b in self.plan["blocks"][block:]:
+            if b["steps"] or b["after"]:
+                return (b["steps"] or b["after"])[0]
+        return None
+
+    def _peek(self, cap_first: bool = False) -> dict | None:
+        """The step after this one. None means the workout ends. With cap_first, assume the
+        block's time cap runs out before the current step finishes."""
+        if self.done:
+            return None
+        b = self._blk()
+        if self.phase == "steps" and not cap_first:
+            if self.step + 1 < len(b["steps"]):
+                return b["steps"][self.step + 1]
+            if b["repeat"] == 0 or self.round < b["repeat"]:
+                return b["steps"][0]
+        if self.phase == "steps" and b["after"]:
+            return b["after"][0]
+        if self.phase == "after" and self.step + 1 < len(b["after"]):
+            return b["after"][self.step + 1]
+        return self._first_from(self.block + 1)
+
+    def next_part(self) -> dict | None:
+        """What comes next and how far away it is, for the countdown under the clock.
+        Time steps count down in seconds, distance steps in meters, ready steps wait for Next."""
+        cur = self.current()
+        if cur is None:
+            return None
+        b = self._blk()
+        cap_left = max(b["cap_s"] - self.block_elapsed, 0) if b["cap_s"] and self.phase == "steps" else None
+        out = {"measure": cur["measure"], "in_s": None, "in_m": None, "cap_left_s": cap_left}
+        cap_first = False
+        if cur["measure"] == "time":
+            out["in_s"] = max(cur["value"] - self.step_elapsed, 0)
+            if cap_left is not None and cap_left < out["in_s"]:
+                out["in_s"], cap_first = cap_left, True
+        elif cur["measure"] == "distance":
+            out["in_m"] = max(cur["value"] - self.step_m, 0)
+        nxt = self._peek(cap_first)
+        out["label"] = step_label(nxt) if nxt else "Finish"
+        out["effort"] = nxt["effort"] if nxt else None
+        return out
+
     def _progress(self, s: dict) -> float:
         if s["measure"] == "time":
             return min(self.step_elapsed / s["value"], 1.0)
@@ -258,6 +303,7 @@ class PlanRunner:
             "block_m": self.block_m,
             "block_distances": self.block_distances,
             "changes": self.changes,
+            "next_part": self.next_part(),
         }
 
 
