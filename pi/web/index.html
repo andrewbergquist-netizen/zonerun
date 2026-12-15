@@ -59,9 +59,11 @@
           <svg class="incline-wedge" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
             <polygon id="inclineWedge" points="0,50 100,50 100,50"></polygon>
             <polyline id="inclineEdge" points="0,50 100,50"></polyline></svg></div>
-        <div class="tile"><label>Distance</label><b id="distance">0.00</b><small id="distanceUnit">mi</small></div>
-        <div class="tile"><label>Avg pace</label><b id="avgPace">--:--</b><small class="paceUnit">/mi</small></div>
-        <div class="tile"><label>Calories</label><b id="calories">0</b><small>kcal</small></div>
+        <div class="tile tile-sum">
+          <div><label>Distance</label><b><span id="distance">0.00</span> <small id="distanceUnit">mi</small></b></div>
+          <div><label>Avg pace</label><b><span id="avgPace">--:--</span> <small class="paceUnit">/mi</small></b></div>
+          <div><label>Calories</label><b><span id="calories">0</span> <small>kcal</small></b></div>
+        </div>
       </div>
 
       <div class="card plan-panel" id="planPanel"></div>
