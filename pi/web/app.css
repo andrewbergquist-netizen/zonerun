@@ -93,8 +93,20 @@ b { font-variant-numeric: tabular-nums; }
 .band-hint { font-size: 12px; opacity: 0.8; text-align: center; }
 
 .right { grid-row: 1; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 0; }
-.stats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.tile { background: var(--card); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+  background: linear-gradient(135deg, #fb923c 0%, #f97316 45%, #ea580c 100%); border-radius: 16px; padding: 6px;
+  box-shadow: 0 4px 18px rgba(249,115,22,0.25); }
+.tile { position: relative; overflow: hidden; background: rgba(24,16,12,0.82); border-radius: 12px; padding: 6px 10px;
+  display: flex; flex-direction: column; min-width: 0; }
+.tile > label, .tile > b, .tile > small { position: relative; z-index: 1; }
+/* incline: a slope behind the number that tilts with the belt */
+.incline-wedge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70%; z-index: 0; }
+.incline-wedge polygon { fill: rgba(249,115,22,0.32); transition: all 0.8s; }
+.incline-wedge polyline { fill: none; stroke: #fb923c; stroke-width: 3; vector-effect: non-scaling-stroke; transition: all 0.8s; }
+/* speed: a bar along the bottom that fills toward 12 mph */
+.speed-bar { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); }
+.speed-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #fdba74, #ef4444); transition: width 0.8s; }
+.tile-speed { padding-bottom: 16px; }
 .tile label { color: var(--muted); font-size: clamp(10px, 1.7vh, 14px); }
 .tile b { font-size: clamp(18px, 4.4vh, 36px); line-height: 1.1; white-space: nowrap; }
 .tile small { color: var(--muted); font-size: clamp(10px, 1.6vh, 13px); }
@@ -353,6 +365,9 @@ button.add.wide { height: 52px; }
   .bpm { font-size: 42px; }
   .hr-card { padding: 20px 28px; }
   .tile b { font-size: 40px !important; }
+  .stats { padding: 10px; gap: 10px; }
+  .speed-bar { height: 12px; border-radius: 6px; left: 14px; right: 14px; bottom: 14px; }
+  .speed-bar i { border-radius: 6px; }
   .stats { grid-template-columns: repeat(2, 1fr); align-content: stretch; }
   .stats .tile:last-child { grid-column: span 2; }
   .tile { justify-content: center; }

@@ -79,6 +79,17 @@ function connect() {
 }
 
 // ---------- run screen ----------
+// Speed bar fills toward 12 mph. The incline slope is drawn steeper than real (15% fills the
+// tile) so small changes are easy to see; a decline tilts the other way.
+const MAX_MPH = 12, MAX_INCLINE = 15;
+function drawGauges(mph, incline) {
+  $("speedFill").style.width = `${Math.min(Math.max(mph / MAX_MPH, 0), 1) * 100}%`;
+  const h = Math.min(Math.abs(incline) / MAX_INCLINE, 1) * 48;
+  const [l, r] = incline >= 0 ? [50, 50 - h] : [50 - h, 50];
+  $("inclineWedge").setAttribute("points", `0,50 0,${l} 100,${r} 100,50`);
+  $("inclineEdge").setAttribute("points", `0,${l} 100,${r}`);
+}
+
 function render() {
   const w = S.workout;
   if (metric !== S.settings.metric) { metric = S.settings.metric; setUnits(); }
@@ -107,6 +118,7 @@ function render() {
   $("avgPace").textContent = fmtPace(w.avg_pace_s_per_mile);
   $("speedTile").textContent = fmtSpeed(w.speed_mph);
   $("inclineTile").textContent = w.incline_pct.toFixed(1);
+  drawGauges(w.speed_mph || 0, w.incline_pct || 0);
   $("calories").textContent = Math.round(w.calories || 0);
   $("elevation").textContent = fmtElev(w.elevation_feet);
 

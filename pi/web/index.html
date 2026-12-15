@@ -54,8 +54,12 @@
         <div class="tile"><label>Distance</label><b id="distance">0.00</b><small id="distanceUnit">mi</small></div>
         <div class="tile"><label>Pace</label><b id="pace">--:--</b><small class="paceUnit">/mi</small></div>
         <div class="tile"><label>Avg pace</label><b id="avgPace">--:--</b><small class="paceUnit">/mi</small></div>
-        <div class="tile"><label>Speed</label><b id="speedTile">0.0</b><small class="speedUnit">mph</small></div>
-        <div class="tile"><label>Incline</label><b id="inclineTile">0.0</b><small>%</small></div>
+        <div class="tile tile-speed"><label>Speed</label><b id="speedTile">0.0</b><small class="speedUnit">mph</small>
+          <div class="speed-bar" aria-hidden="true"><i id="speedFill"></i></div></div>
+        <div class="tile tile-incline"><label>Incline</label><b id="inclineTile">0.0</b><small>%</small>
+          <svg class="incline-wedge" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
+            <polygon id="inclineWedge" points="0,50 100,50 100,50"></polygon>
+            <polyline id="inclineEdge" points="0,50 100,50"></polyline></svg></div>
         <div class="tile"><label>Elevation</label><b id="elevation">0</b><small id="elevUnit">ft</small></div>
         <div class="tile"><label>Calories</label><b id="calories">0</b><small>kcal</small></div>
       </div>
