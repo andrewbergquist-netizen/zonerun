@@ -206,6 +206,25 @@ function sizeCanvas(c) {
 
 // Newest reading on the left (x = 0 = now), older to the right.
 // Heart rate uses the right-hand scale; speed (red) uses the left-hand scale.
+// A vertical gradient so a heart rate line takes each zone's color at that zone's height,
+// blending between zones. `lows` are the bpm where each zone starts.
+function zoneStroke(ctx, lows, colors, Y, lo, hi) {
+  const top = Y(hi), bottom = Y(lo);
+  const g = ctx.createLinearGradient(0, top, 0, bottom);
+  const at = (bpm) => Math.min(Math.max((Y(bpm) - top) / (bottom - top), 0), 1);
+  lows.forEach((low, i) => {
+    const high = i + 1 < lows.length ? lows[i + 1] : Math.max(hi, low + 10);
+    g.addColorStop(at(Math.min(high, Math.max(low, lo) + (high - Math.max(low, lo)) * 0.5)), colors[i]);
+  });
+  return g;
+}
+// faint lines where each zone starts
+function zoneGuides(ctx, lows, Y, x0, width) {
+  ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+  lows.slice(1).forEach((b) => { ctx.beginPath(); ctx.moveTo(x0, Y(b)); ctx.lineTo(x0 + width, Y(b)); ctx.stroke(); });
+  ctx.setLineDash([]);
+}
+
 function drawLive() {
   const c = $("liveChart");
   const { ctx, w, h } = sizeCanvas(c);
@@ -225,13 +244,8 @@ function drawLive() {
   ctx.clearRect(0, 0, w, h);
   ctx.save();
   ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
-  // zone bands with a solid edge where each zone starts
-  S.zones.forEach((z, i) => {
-    const low = Math.max(z.low, lo), high = i + 1 < S.zones.length ? S.zones[i + 1].low : hi;
-    ctx.fillStyle = z.color + "61"; // ~38% alpha
-    ctx.fillRect(pad.l, Y(high), pw, Y(low) - Y(high));
-    if (i > 0) { ctx.fillStyle = z.color; ctx.fillRect(pad.l, Y(z.low) - 0.75, pw, 1.5); }
-  });
+  const lows = S.zones.map((z) => z.low), colors = S.zones.map((z) => z.color);
+  zoneGuides(ctx, lows, Y, pad.l, pw);
   // vertical guides
   ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
   [30, 60, 90].forEach((s) => { ctx.beginPath(); ctx.moveTo(X(s), pad.t); ctx.lineTo(X(s), pad.t + ph); ctx.stroke(); });
@@ -246,12 +260,11 @@ function drawLive() {
     });
     ctx.stroke();
   };
-  // speed: dark halo then red, so it stays visible over the red top zone
-  line(sp, X, YS, "rgba(15,17,21,0.9)", 7);
-  line(sp, X, YS, "#ff2d2d", 3.5);
-  // heart rate on top
-  line(hr, X, Y, "rgba(15,17,21,0.6)", 6);
-  line(hr, X, Y, "#ffffff", 3);
+  // speed: a thinner red line underneath
+  line(sp, X, YS, "rgba(255,45,45,0.85)", 2.5);
+  // heart rate on top, colored by zone
+  line(hr, X, Y, "rgba(15,17,21,0.7)", 8);
+  line(hr, X, Y, zoneStroke(ctx, lows, colors, Y, lo, hi), 4.5);
   const last = hr[hr.length - 1];
   if (last && last[0] < 5) {
     ctx.fillStyle = zoneColor(S.zone) || "#fff"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
@@ -337,7 +350,7 @@ async function showWorkout(id) {
     </div>
     <div class="card zone-card"><div class="zone-head"><span>Time in zones</span></div>
       <div class="zone-bar" id="dZoneBar"></div><div class="zone-legend" id="dZoneLegend"></div></div>
-    <p class="muted small">Heart rate (white) and speed (red) over the workout</p>
+    <p class="muted small">Heart rate (colored by zone) and speed (red) over the workout</p>
     <canvas id="detailChart"></canvas>
     <div class="export-row">
       <a href="/api/workouts/${id}/export.tcx">Download TCX (Strava, Garmin)</a>
@@ -375,12 +388,8 @@ function drawDetail(c, w, zones) {
   const speedTop = metric ? 20 : 12;
   const YS = (mph) => pad.t + (1 - Math.min((metric ? mph * KM : mph) / speedTop, 1)) * ph;
   ctx.clearRect(0, 0, cw, h);
-  zones.forEach((z, i) => {
-    const low = Math.round(z.lower_fraction * w.max_hr);
-    const high = i + 1 < zones.length ? Math.round(zones[i + 1].lower_fraction * w.max_hr) : hi;
-    ctx.fillStyle = z.color + "4d";
-    ctx.fillRect(pad.l, Y(high), pw, Y(Math.max(low, lo)) - Y(high));
-  });
+  const lows = zones.map((z) => Math.round(z.lower_fraction * w.max_hr)), colors = zones.map((z) => z.color);
+  zoneGuides(ctx, lows, Y, pad.l, pw);
   const path = (get, y, color, width) => {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
     let started = false;
@@ -388,8 +397,8 @@ function drawDetail(c, w, zones) {
       if (!started) { ctx.moveTo(X(p.t), y(v)); started = true; } else ctx.lineTo(X(p.t), y(v)); });
     ctx.stroke();
   };
-  path((p) => p.speed_mph, YS, "#ff2d2d", 2.5);
-  path((p) => p.bpm, Y, "#ffffff", 2);
+  path((p) => p.speed_mph, YS, "rgba(255,45,45,0.85)", 2);
+  path((p) => p.bpm, Y, zoneStroke(ctx, lows, colors, Y, lo, hi), 3);
   ctx.font = "11px system-ui"; ctx.fillStyle = "#9aa3b2"; ctx.textAlign = "center"; ctx.textBaseline = "top";
   const mins = T / 60, step = mins > 40 ? 10 : 5;
   for (let m = 0; m <= mins; m += step) ctx.fillText(m + "m", X(m * 60), pad.t + ph + 4);
