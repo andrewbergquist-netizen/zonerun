@@ -342,7 +342,8 @@ button.add.wide { height: 52px; }
   #liveChart { height: 200px; flex: none; }
   .controls { flex-wrap: wrap; }
   .actions { flex: 1 1 100%; min-height: 56px; }
-  #view-history, .settings { grid-template-columns: 1fr; }
+  #view-history, .settings { grid-template-columns: 1fr; align-content: start; }
+  .history-list { max-height: 40vh; overflow-y: auto; }
   .history-list, .history-detail { overflow: visible; }
 }
 .card[hidden] { display: none; }
