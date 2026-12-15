@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from .calories import kcal_per_min
+from .plans import PlanRunner
 from .zones import zone_for
 
 MAX_SPEED_MPH = 12.5
@@ -41,6 +42,7 @@ class FinishedWorkout:
     zone_seconds: list[float]
     max_hr: int
     calories: float = 0.0
+    plan_name: str | None = None
     samples: list[Sample] = field(default_factory=list)
 
 
@@ -54,6 +56,7 @@ class WorkoutEngine:
         self.incline_pct = 0.0
         self.max_hr = 180
         self.body: dict = {}         # weight_kg, age, sex of whoever is running
+        self.plan: PlanRunner | None = None   # the planned workout, if one was picked
         self.bpm: int | None = None
         # rolling (monotonic time, value) pairs for the live graph
         self.recent_hr: deque[tuple[float, int]] = deque()
@@ -127,6 +130,7 @@ class WorkoutEngine:
             zone_seconds=list(self.zone_seconds),
             max_hr=self.max_hr,
             calories=round(self.calories, 1),
+            plan_name=self.plan.plan["name"] if self.plan else None,
             samples=list(self.samples),
         )
 
@@ -159,6 +163,8 @@ class WorkoutEngine:
         self.elapsed += dt
         miles = self.speed_mph * dt / 3600
         self.distance_miles += miles
+        if self.plan:
+            self.plan.advance(dt, miles)
         self.calories += kcal_per_min(self.speed_mph, self.incline_pct, self.bpm, self.body) * dt / 60
         if self.incline_pct > 0:
             self.elevation_feet += miles * 5280 * self.incline_pct / 100
@@ -198,6 +204,7 @@ class WorkoutEngine:
             "distance_miles": self.distance_miles,
             "elevation_feet": self.elevation_feet,
             "calories": self.calories,
+            "plan": self.plan.snapshot() if self.plan else None,
             "pace_s_per_mile": self.pace_seconds_per_mile(),
             "avg_pace_s_per_mile": self.avg_pace_seconds_per_mile(),
             "zone_seconds": self.zone_seconds,

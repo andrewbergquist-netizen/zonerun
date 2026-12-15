@@ -51,12 +51,14 @@ function setUnits() {
 }
 
 // ---------- tabs ----------
-document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
-  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
-  if (b.dataset.view === "history") loadHistory();
-  if (b.dataset.view === "settings") loadInfo();
-}));
+function showView(name) {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x.dataset.view === name));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
+  if (name === "history") loadHistory();
+  if (name === "settings") loadInfo();
+  if (name === "workouts") loadPlans();
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
 // ---------- live connection ----------
 function connect() {
@@ -111,6 +113,7 @@ function render() {
   renderActions(w.state);
   renderSettings();
   renderPeople();
+  renderPlan();
 }
 
 function renderZoneBar(bar, legend, secs, zones, current) {
@@ -307,7 +310,7 @@ async function showWorkout(id) {
   const d = new Date(w.start);
   const det = $("historyDetail");
   const tile = (l, v, u) => `<div class="tile"><label>${l}</label><b>${v}</b><small>${u || ""}</small></div>`;
-  det.innerHTML = `<h2>${d.toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</h2>
+  det.innerHTML = `${w.plan_name ? `<div class="who-tag">${esc(w.plan_name)}</div>` : ""}<h2>${d.toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</h2>
     <div class="detail-stats">
       ${tile("Time", fmtDuration(w.duration))}
       ${tile("Distance", fmtDist(w.distance_miles), metric ? "km" : "mi")}
@@ -567,14 +570,26 @@ $("deletePerson").onclick = async () => {
 
 // On the Pi's own screen there is no keyboard, so draw one. Phones use their own.
 const kiosk = ["localhost", "127.0.0.1"].includes(location.hostname) || new URLSearchParams(location.search).has("kiosk");
-function buildKeyboard() {
-  const osk = $("osk");
-  if (!kiosk) { osk.hidden = true; return; }
-  $("personName").setAttribute("inputmode", "none");
+// A simple on-screen keyboard that types into getInput() and fires "input" events.
+function makeKeyboard(osk, getInput, onDone) {
   let shift = true;
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
-  const input = $("personName");
-  const type = (t) => { input.value = (input.value + t).slice(0, 40); if (shift && t.trim()) { shift = false; draw(); } };
+  const key = (label, fn, cls) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = "key " + (cls || "");
+    b.addEventListener("pointerdown", (e) => e.preventDefault());   // keep focus in the input
+    b.onclick = fn;
+    return b;
+  };
+  const change = (input, v) => {
+    input.value = v.slice(0, input.maxLength > 0 ? input.maxLength : 80);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const type = (t) => {
+    const input = getInput(); if (!input) return;
+    change(input, input.value + t);
+    if (shift && t.trim()) { shift = false; draw(); }
+  };
   function draw() {
     osk.innerHTML = "";
     rows.forEach((r, i) => {
@@ -582,23 +597,35 @@ function buildKeyboard() {
       row.className = "osk-row";
       if (i === 3) row.appendChild(key(shift ? "⇧" : "⇪", () => { shift = !shift; draw(); }, "wide-key"));
       [...r].forEach((ch) => { const c = shift ? ch.toUpperCase() : ch; row.appendChild(key(c, () => type(c))); });
-      if (i === 3) row.appendChild(key("⌫", () => { input.value = input.value.slice(0, -1); }, "wide-key"));
+      if (i === 3) row.appendChild(key("⌫", () => { const inp = getInput(); if (inp) change(inp, inp.value.slice(0, -1)); }, "wide-key"));
       osk.appendChild(row);
     });
     const last = document.createElement("div");
     last.className = "osk-row";
-    last.appendChild(key("-", () => type("-")));
+    ["-", "'", "%", "+", "."].forEach((c) => last.appendChild(key(c, () => type(c))));
     last.appendChild(key("space", () => type(" "), "space"));
-    last.appendChild(key("'", () => type("'")));
+    if (onDone) last.appendChild(key("Done", onDone, "wide-key done-key"));
     osk.appendChild(last);
   }
-  const key = (label, fn, cls) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = "key " + (cls || "");
-    b.onclick = fn;
-    return b;
-  };
   draw();
+  return { reset: () => { shift = true; draw(); } };
+}
+
+function buildKeyboard() {
+  if (!kiosk) { $("osk").hidden = true; return; }
+  $("personName").setAttribute("inputmode", "none");
+  makeKeyboard($("osk"), () => $("personName"));
+  // A floating keyboard for every other text box marked data-osk (the workout editor).
+  let target = null;
+  const float = $("floatOsk");
+  const kb = makeKeyboard(float, () => target, () => { float.hidden = true; target && target.blur(); target = null; });
+  document.addEventListener("focusin", (e) => {
+    if (e.target.matches && e.target.matches("input[data-osk]")) {
+      target = e.target; target.setAttribute("inputmode", "none");
+      if (float.hidden) kb.reset();
+      float.hidden = false;
+    }
+  });
 }
 
 async function loadInfo() {
@@ -607,6 +634,244 @@ async function loadInfo() {
     $("phoneUrl").textContent = info.urls.join("  or  ");
   } catch (e) { /* keep default text */ }
 }
+
+// ---------- planned workouts ----------
+const EFFORTS = {
+  base: ["Base", "#3b82f6"], base_push: ["Base to push", "#06b6d4"], push: ["Push", "#f59e0b"],
+  push_all_out: ["Push to all out", "#f97316"], all_out: ["All out", "#ef4444"],
+  walk: ["Walk recovery", "#64748b"], distance: ["Tread for distance", "#a855f7"], custom: ["Custom", "#94a3b8"],
+};
+const MI_M = 1609.344;
+const fmtStepDist = (m) => metric ? `${(m / 1000).toFixed(2)} km` : `${(m / MI_M).toFixed(2)} mi`;
+const fmtTarget = (s) => s.measure === "time" ? fmtDuration(s.value)
+  : s.measure === "distance" ? fmtStepDist(s.value) : "Until ready";
+const fmtLength = (sec) => sec == null ? "length varies" : `${Math.round(sec / 60)} min`;
+
+// Beep when a step changes (the kiosk can play sound once someone has tapped the screen).
+let audio = null, lastChanges = null, lastPlanName = null;
+document.addEventListener("pointerdown", () => {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no sound */ } }
+}, { once: false });
+function beep(times = 1) {
+  if (!audio) return;
+  for (let i = 0; i < times; i++) {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.22;
+    o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.start(t); o.stop(t + 0.2);
+  }
+}
+
+function stepCard(c, extra) {
+  const [name, color] = EFFORTS[c.effort] || EFFORTS.custom;
+  const now = c.state === "now";
+  return `<div class="step-card ${c.state}" style="--c:${color}">
+    <div class="step-fill" style="width:${Math.round((c.progress || 0) * 100)}%"></div>
+    <div class="step-text">
+      <span class="effort">${esc(c.label || name)}</span>
+      ${c.note ? `<span class="note">${esc(c.note)}</span>` : ""}
+      <span class="target">${now && extra ? extra : fmtTarget(c)}</span>
+    </div></div>`;
+}
+
+function renderPlan() {
+  const panel = $("planPanel");
+  const w = S.workout, p = w.plan;
+  if (!p) {
+    lastChanges = null;
+    const sel = S.selected_plan;
+    if (w.state === "idle" && sel) {
+      const key = "sel" + sel.id + sel.name;
+      if (panel.dataset.key === key) return;
+      panel.dataset.key = key;
+      panel.innerHTML = `<div class="plan-head"><div><b>${esc(sel.name)}</b>
+        <span class="muted"> · ${sel.blocks} block${sel.blocks > 1 ? "s" : ""} · ${fmtLength(sel.seconds)}</span></div>
+        <div class="plan-buttons"><button id="planChange">Change</button><button id="planClear">Free run</button></div></div>
+        <p class="muted">Ready. It starts when you press Start or the belt starts.</p>`;
+
+    } else {
+      const key = "free" + w.state;
+      if (panel.dataset.key === key) return;
+      panel.dataset.key = key;
+      panel.innerHTML = w.state === "idle"
+        ? `<div class="plan-head"><div><b>Free run</b></div><div class="plan-buttons"><button id="planPick" class="primary">Pick a workout</button></div></div>`
+        : `<div class="plan-head"><div><b>Free run</b></div></div>`;
+
+    }
+    return;
+  }
+  panel.dataset.key = "";
+  if (lastChanges !== null && p.changes !== lastChanges) beep(p.done ? 3 : 1);
+  lastChanges = p.changes;
+
+  const blocks = p.blocks.map((b, i) => `<span class="block-pill ${i < p.block || p.done ? "done" : i === p.block ? "now" : ""}">${esc(b.name)}</span>`).join("");
+  let extra = null;
+  if (p.step_left_s != null) extra = fmtDuration(Math.ceil(p.step_left_s)) + " left";
+  else if (p.step_left_m != null) extra = fmtStepDist(p.step_left_m) + " left";
+  const cur = p.cards.find((c) => c.state === "now");
+  const roundText = p.phase === "steps" && (p.repeat !== 1)
+    ? `Round ${p.round}${p.repeat ? ` of ${p.repeat}` : ""}` : p.phase === "after" ? "After the rounds" : "";
+  const timeText = p.cap_left_s != null ? `${fmtDuration(Math.ceil(p.cap_left_s))} left in block` : fmtDuration(p.block_elapsed);
+  const prev = p.block_distances.length ? ` · last block ${fmtStepDist(p.block_distances[p.block_distances.length - 1])}` : "";
+  const steps = p.cards.filter((c) => c.phase === "steps"), after = p.cards.filter((c) => c.phase === "after");
+  panel.innerHTML = p.done
+    ? `<div class="plan-head"><div><b>${esc(p.name)}</b> <span class="muted">· complete</span></div></div>
+       <div class="blocks">${blocks}</div>
+       <p class="plan-done">Workout complete. Press End to save it.</p>`
+    : `<div class="plan-head"><div><b>${esc(p.block_name)}</b>
+         <span class="muted">${p.goal ? " · " + esc(p.goal) : ""}</span></div>
+         <div class="plan-time">${timeText}</div></div>
+       <div class="blocks">${blocks}</div>
+       <div class="plan-sub"><span>${roundText}</span><span>This block ${fmtStepDist(p.block_m)}${prev}</span></div>
+       <div class="step-list">${steps.map((c) => stepCard(c, extra)).join("")}
+         ${after.length ? `<div class="after-label">Then</div>` + after.map((c) => stepCard(c, extra)).join("") : ""}</div>
+       <div class="plan-buttons wide-row"><button id="planBack">Back</button>
+         <button id="planNext" class="${cur && cur.measure === "ready" ? "primary" : ""}">${cur && cur.measure === "ready" ? "Ready, next" : "Next step"}</button></div>`;
+}
+// One click handler for the panel, since it redraws every second.
+$("planPanel").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  ({ planChange: () => showView("workouts"), planPick: () => showView("workouts"),
+     planClear: () => post("/api/plan/clear"), planBack: () => post("/api/plan/back"),
+     planNext: () => post("/api/plan/next") }[b.id] || (() => {}))();
+});
+
+// ---- workouts tab ----
+let plansCache = [];
+async function loadPlans() {
+  const { plans } = await fetch("/api/plans").then((r) => r.json());
+  plansCache = plans;
+  const list = $("planList");
+  list.innerHTML = "";
+  plans.forEach((p) => {
+    const card = document.createElement("div");
+    card.className = "card plan-item" + (S && S.selected_plan && S.selected_plan.id === p.id ? " sel" : "");
+    const mini = p.blocks.map((b) => `<div class="mini-block"><b>${esc(b.name)}</b>` +
+      `<div class="mini-steps">${[...b.steps, ...b.after].map((s) => {
+        const [n, c] = EFFORTS[s.effort] || EFFORTS.custom;
+        return `<i style="background:${c};flex-grow:${s.measure === "time" ? s.value : s.measure === "distance" ? s.value / 2.7 : 60}" title="${esc(s.label || n)}"></i>`;
+      }).join("")}</div><small class="muted">${b.repeat === 0 ? "repeat until " + fmtDuration(b.cap_s) : b.repeat > 1 ? b.repeat + " rounds" : ""}</small></div>`).join("");
+    card.innerHTML = `<div class="plan-item-head"><div><b>${esc(p.name)}</b><span class="muted"> · ${p.blocks.length} block${p.blocks.length > 1 ? "s" : ""} · ${fmtLength(p.seconds)}</span></div>
+      <div class="plan-buttons"><button class="primary" data-use>Use</button><button data-edit>Edit</button><button data-copy>Copy</button><button class="danger" data-del>Delete</button></div></div>
+      <div class="mini">${mini}</div>`;
+    card.querySelector("[data-use]").onclick = async () => {
+      const r = await fetch(`/api/plans/${p.id}/select`, { method: "POST" });
+      if (r.ok) showView("run");
+    };
+    card.querySelector("[data-edit]").onclick = () => openEditor(p);
+    card.querySelector("[data-copy]").onclick = async () => { await post("/api/plans", { ...p, name: p.name + " copy" }); loadPlans(); };
+    let armed = 0;
+    card.querySelector("[data-del]").onclick = async (e) => {
+      if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = "Tap again"; setTimeout(() => (e.target.textContent = "Delete"), 3000); return; }
+      await fetch(`/api/plans/${p.id}`, { method: "DELETE" }); loadPlans();
+    };
+    list.appendChild(card);
+  });
+}
+$("newPlan").onclick = () => openEditor({ name: "", blocks: [newBlock(1)] });
+
+// ---- editor ----
+let draft = null;
+const newStep = (effort = "base") => ({ effort, measure: "time", value: 60, note: "" });
+const newBlock = (n) => ({ name: `Block ${n}`, cap_s: 0, repeat: 1, goal: "", steps: [newStep("base"), newStep("push")], after: [] });
+
+function openEditor(p) {
+  draft = JSON.parse(JSON.stringify({ id: p.id, name: p.name, blocks: p.blocks }));
+  $("planName").value = draft.name;
+  drawEditor();
+  $("editor").hidden = false;
+}
+function closeEditor() { $("editor").hidden = true; $("floatOsk").hidden = true; draft = null; }
+$("editorCancel").onclick = closeEditor;
+$("planName").addEventListener("input", (e) => { if (draft) draft.name = e.target.value; });
+$("editorSave").onclick = async () => {
+  const body = { name: draft.name || "Workout", blocks: draft.blocks };
+  const r = await fetch(draft.id ? `/api/plans/${draft.id}` : "/api/plans", {
+    method: draft.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { $("editorSave").textContent = "Add a step first"; setTimeout(() => ($("editorSave").textContent = "Save"), 2500); return; }
+  closeEditor(); loadPlans();
+};
+
+const stepValue = (s, dir) => {
+  if (s.measure === "time") return Math.max(15, s.value + dir * (s.value >= 300 ? 30 : 15));
+  const unit = metric ? 50 : MI_M * 0.05;
+  return Math.max(unit, Math.round(s.value / unit + dir) * unit);
+};
+
+function stepRow(s, bi, list, si) {
+  const opts = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("");
+  const [, color] = EFFORTS[s.effort] || EFFORTS.custom;
+  return `<div class="step-row" data-b="${bi}" data-l="${list}" data-s="${si}" style="--c:${color}">
+    <select data-f="effort">${opts(Object.fromEntries(Object.entries(EFFORTS).map(([k, v]) => [k, v[0]])), s.effort)}</select>
+    <select data-f="measure">${opts({ time: "Time", distance: "Distance", ready: "Until ready" }, s.measure)}</select>
+    ${s.measure === "ready" ? `<span class="val muted">Next button</span>`
+      : `<button data-v="-1">&minus;</button><b class="val">${fmtTarget(s)}</b><button data-v="1">+</button>`}
+    <input data-osk data-f="note" maxlength="60" placeholder="Note (e.g. power walk 5%+)" value="${esc(s.note)}">
+    <button data-m="-1" title="Move up">&uarr;</button><button data-m="1" title="Move down">&darr;</button><button data-x class="danger" title="Remove">&times;</button>
+  </div>`;
+}
+
+function drawEditor() {
+  const body = $("editorBody");
+  body.innerHTML = draft.blocks.map((b, bi) => `<div class="card block-edit" data-b="${bi}">
+    <div class="row">
+      <input data-osk data-bf="name" maxlength="30" value="${esc(b.name)}" class="block-name">
+      <input data-osk data-bf="goal" maxlength="80" placeholder="Goal (optional)" value="${esc(b.goal)}" class="block-goal">
+      <button data-bm="-1">&uarr;</button><button data-bm="1">&darr;</button><button data-bx class="danger">Remove block</button>
+    </div>
+    <div class="row stepper">
+      <span>Rounds</span><button data-r="-1">&minus;</button><b>${b.repeat === 0 ? "until time" : b.repeat}</b><button data-r="1">+</button>
+      <span>Time cap</span><button data-cap="-1">&minus;</button><b>${b.cap_s ? fmtDuration(b.cap_s) : "none"}</b><button data-cap="1">+</button>
+    </div>
+    <div class="list-label">Each round</div>
+    ${b.steps.map((s, si) => stepRow(s, bi, "steps", si)).join("")}
+    <button class="add" data-add="steps">+ Add step</button>
+    <div class="list-label">Then${b.cap_s ? " (after time is called)" : ""}</div>
+    ${b.after.map((s, si) => stepRow(s, bi, "after", si)).join("")}
+    <button class="add" data-add="after">+ Add step</button>
+  </div>`).join("") + `<button class="add wide" id="addBlock">+ Add block</button>`;
+  $("addBlock").onclick = () => { draft.blocks.push(newBlock(draft.blocks.length + 1)); drawEditor(); };
+}
+
+$("editorBody").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t || !draft) return;
+  const bEl = t.closest("[data-b]"), bi = +bEl.dataset.b, b = draft.blocks[bi];
+  const row = t.closest(".step-row");
+  const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+  if (row) {
+    const list = b[row.dataset.l], si = +row.dataset.s, s = list[si];
+    if (t.dataset.v) s.value = stepValue(s, +t.dataset.v);
+    else if (t.dataset.m) move(list, si, +t.dataset.m);
+    else if (t.hasAttribute("data-x")) list.splice(si, 1);
+  } else if (t.dataset.add) b[t.dataset.add].push(newStep(t.dataset.add === "after" ? "walk" : "base"));
+  else if (t.dataset.r) {
+    // 1, 2, 3 ... and below 1 "until time is called" (needs a time cap)
+    b.repeat = Math.max(0, Math.min(50, b.repeat + +t.dataset.r));
+    if (b.repeat === 0 && !b.cap_s) b.cap_s = 600;
+  } else if (t.dataset.cap) {
+    b.cap_s = Math.max(0, b.cap_s + +t.dataset.cap * 30);
+    if (!b.cap_s && b.repeat === 0) b.repeat = 1;
+  } else if (t.dataset.bm) move(draft.blocks, bi, +t.dataset.bm);
+  else if (t.hasAttribute("data-bx")) draft.blocks.splice(bi, 1);
+  else return;
+  drawEditor();
+});
+$("editorBody").addEventListener("change", (e) => {
+  const row = e.target.closest(".step-row"); if (!row || !draft) return;
+  const s = draft.blocks[+row.dataset.b][row.dataset.l][+row.dataset.s];
+  s[e.target.dataset.f] = e.target.value;
+  if (e.target.dataset.f === "measure") s.value = s.measure === "distance" ? (metric ? 400 : MI_M * 0.25) : s.measure === "time" ? 60 : 0;
+  drawEditor();
+});
+$("editorBody").addEventListener("input", (e) => {
+  if (!draft) return;
+  const t = e.target;
+  if (t.dataset.f === "note") {
+    const row = t.closest(".step-row");
+    draft.blocks[+row.dataset.b][row.dataset.l][+row.dataset.s].note = t.value;
+  } else if (t.dataset.bf) draft.blocks[+t.closest("[data-b]").dataset.b][t.dataset.bf] = t.value;
+});
 
 // Exit to the Pi desktop (Pi screen only). Two taps, like delete.
 let exitArmed = 0;

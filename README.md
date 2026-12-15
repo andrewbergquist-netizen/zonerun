@@ -9,6 +9,7 @@ A treadmill display that runs on a Raspberry Pi 5 with a 7-inch touch screen. It
 - **Calories**: on the moving belt, the ACSM treadmill equations (speed, incline and weight). Without belt speed, the Keytel heart rate equations (heart rate, weight, age and sex). Set weight and sex per person in Settings.
 - **More than one runner**: each person has a name, age (or a max heart rate override) and their own band. When a band connects, ZoneRun switches to its owner. When a band nobody owns shows up, a screen asks whose it is: pick someone or add a new person (the Pi screen shows an on-screen keyboard). Tap the name chip on the heart rate card to change runners between workouts. History can be filtered by person.
 - **Exit**: Settings has an **Exit to desktop** button on the Pi's screen (tap twice). Tap the ZoneRun icon on the desktop to open it again.
+- **Workouts**: plan interval workouts in blocks of Base, Push, All out, walk recovery and tread-for-distance steps. Steps can be timed, a distance, or "until ready". Blocks can repeat a set number of rounds or until a time cap is called, then run extra steps. Pick one in the Workouts tab and it starts with your run. The Run screen shows the block's steps as cards that fill as you go, with a beep at each change.
 - **History**: past workouts with charts, and downloads in TCX (Strava, Garmin Connect, most fitness apps) or CSV.
 
 Your phone doesn't need an app. On the same Wi-Fi, open `http://<pi-name>.local:8080` in the browser to see the live screen and history, and download workouts.

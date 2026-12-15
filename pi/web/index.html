@@ -11,6 +11,7 @@
 <body>
   <nav class="tabs">
     <button data-view="run" class="active">Run</button>
+    <button data-view="workouts">Workouts</button>
     <button data-view="history">History</button>
     <button data-view="settings">Settings</button>
     <span class="conn" id="conn" title="Connection to ZoneRun"></span>
@@ -53,6 +54,8 @@
         <div class="tile"><label>Elevation</label><b id="elevation">0</b><small id="elevUnit">ft</small></div>
         <div class="tile"><label>Calories</label><b id="calories">0</b><small>kcal</small></div>
       </div>
+
+      <div class="card plan-panel" id="planPanel"></div>
 
       <div class="card chart-card">
         <div class="chart-head">
@@ -121,6 +124,27 @@
       </div>
     </div>
   </div>
+
+  <!-- WORKOUTS -->
+  <main id="view-workouts" class="view workouts">
+    <div class="workouts-head">
+      <h2>Workouts</h2>
+      <button class="primary" id="newPlan">New workout</button>
+    </div>
+    <p class="muted small">Pick one for your next run. It starts when you press Start or the belt starts.</p>
+    <div class="plan-list" id="planList"></div>
+  </main>
+
+  <!-- workout editor (full screen) -->
+  <div class="editor" id="editor" hidden>
+    <div class="editor-head">
+      <button id="editorCancel">Cancel</button>
+      <input id="planName" data-osk maxlength="40" placeholder="Workout name" autocomplete="off" spellcheck="false">
+      <button class="primary" id="editorSave">Save</button>
+    </div>
+    <div class="editor-body" id="editorBody"></div>
+  </div>
+  <div class="float-osk" id="floatOsk" hidden></div>
 
   <!-- HISTORY -->
   <main id="view-history" class="view">

@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from .export import to_csv, to_tcx
 from .heart_rate import BleHeartRate, HeartRateSource, SimulatedHeartRate
 from .settings import SettingsStore
+from .plans import STARTERS, PlanRunner, clean_plan, planned_seconds
 from .storage import Storage
 from .treadmill import Treadmill
 from .workout import WorkoutEngine
@@ -50,6 +51,8 @@ class ZoneRun:
         self.storage = Storage(data_dir / "zonerun.db")
         self.engine = WorkoutEngine()
         self._migrate_single_user()
+        self.storage.seed_plans([clean_plan(p) for p in STARTERS])
+        self.selected_plan: dict | None = None   # picked for the next workout
         # Bands heard nearby that nobody has registered yet: address -> {name, rssi, seen}
         self.new_bands: dict[str, dict] = {}
         self.background_tasks: set = set()
@@ -194,6 +197,9 @@ class ZoneRun:
             "new_bands": self.pending_bands() if self.engine.state == "idle" else [],
             "last_saved_id": self.last_saved_id,
             "ui_version": UI_VERSION,
+            "selected_plan": ({"id": self.selected_plan.get("id"), "name": self.selected_plan["name"],
+                               "blocks": len(self.selected_plan["blocks"]),
+                               "seconds": planned_seconds(self.selected_plan)} if self.selected_plan else None),
             "treadmill": self.treadmill.info() if self.treadmill else {"status": "simulated"},
         }
 
@@ -215,6 +221,8 @@ class ZoneRun:
         active = self.active_profile
         self.run_profile_id = active["id"] if active else None
         self.engine.start(self.max_hr, active)
+        if self.selected_plan:
+            self.engine.plan = PlanRunner(self.selected_plan, self.selected_plan.get("id"))
 
     def follow_treadmill(self, now: float | None = None) -> None:
         """Copy the belt's speed and incline, start when the belt starts, pause when it stops."""
@@ -340,9 +348,83 @@ def create_app(data_dir: Path | None = None, simulate: bool | None = None, backg
             raise HTTPException(404, "unknown action")
         zr._auto_paused = False
         if action in ("end", "discard"):
+            e.plan = None
+            zr.selected_plan = None
             zr._wait_for_belt_stop = True   # a cool-down walk after End shouldn't start a new workout
         await zr.broadcast()
         return {"ok": True, "saved_id": zr.last_saved_id if action == "end" else None}
+
+    # ---- planned workouts --------------------------------------------------
+
+    def _with_length(p: dict) -> dict:
+        return {**p, "seconds": planned_seconds(p)}
+
+    @app.get("/api/plans")
+    def list_plans():
+        return {"plans": [_with_length(p) for p in zr.storage.plans()]}
+
+    @app.get("/api/plans/{plan_id}")
+    def get_plan(plan_id: int):
+        p = zr.storage.plan(plan_id)
+        if p is None:
+            raise HTTPException(404, "workout not found")
+        return _with_length(p)
+
+    def _clean(body: dict) -> dict:
+        try:
+            return clean_plan(body)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/plans")
+    def add_plan(body: dict = Body(...)):
+        return _with_length(zr.storage.add_plan(_clean(body)))
+
+    @app.put("/api/plans/{plan_id}")
+    async def put_plan(plan_id: int, body: dict = Body(...)):
+        p = zr.storage.update_plan(plan_id, _clean(body))
+        if p is None:
+            raise HTTPException(404, "workout not found")
+        if zr.selected_plan and zr.selected_plan.get("id") == plan_id:
+            zr.selected_plan = p
+        await zr.broadcast()
+        return _with_length(p)
+
+    @app.delete("/api/plans/{plan_id}")
+    async def delete_plan(plan_id: int):
+        if not zr.storage.delete_plan(plan_id):
+            raise HTTPException(404, "workout not found")
+        if zr.selected_plan and zr.selected_plan.get("id") == plan_id:
+            zr.selected_plan = None
+        await zr.broadcast()
+        return {"ok": True}
+
+    @app.post("/api/plans/{plan_id}/select")
+    async def select_plan(plan_id: int):
+        """Pick the workout for the next run. Start (or the belt starting) begins it."""
+        if zr.engine.state != "idle":
+            raise HTTPException(409, "finish the current workout first")
+        p = zr.storage.plan(plan_id)
+        if p is None:
+            raise HTTPException(404, "workout not found")
+        zr.selected_plan = p
+        await zr.broadcast()
+        return {"ok": True}
+
+    @app.post("/api/plan/{action}")
+    async def plan_action(action: str):
+        """clear (idle: no planned workout), next, back (during a workout)."""
+        e = zr.engine
+        if action == "clear":
+            if e.state != "idle":
+                e.plan = None
+            zr.selected_plan = None
+        elif action in ("next", "back") and e.plan:
+            e.plan.next() if action == "next" else e.plan.back()
+        elif action not in ("next", "back"):
+            raise HTTPException(404, "unknown action")
+        await zr.broadcast()
+        return {"ok": True}
 
     @app.post("/api/speed")
     async def set_speed(body: dict = Body(...)):

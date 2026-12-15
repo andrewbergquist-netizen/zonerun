@@ -79,14 +79,14 @@ b { font-variant-numeric: tabular-nums; }
 .who:disabled .caret { display: none; }
 .band-hint { font-size: 12px; opacity: 0.8; text-align: center; }
 
-.right { grid-row: 1; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; min-height: 0; }
+.right { grid-row: 1; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 0; }
 .stats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .tile { background: var(--card); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 0; }
 .tile label { color: var(--muted); font-size: clamp(10px, 1.7vh, 14px); }
 .tile b { font-size: clamp(18px, 4.4vh, 36px); line-height: 1.1; white-space: nowrap; }
 .tile small { color: var(--muted); font-size: clamp(10px, 1.6vh, 13px); }
 
-.chart-card { display: flex; flex-direction: column; min-height: 0; padding-bottom: 4px; }
+.chart-card { display: flex; flex-direction: column; min-height: 150px; padding-bottom: 4px; }
 .chart-head { display: flex; gap: 14px; align-items: center; font-weight: 600; font-size: 13px; }
 .chart-head span:first-child { margin-right: auto; }
 .legend { color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 6px; }
@@ -148,6 +148,75 @@ button.wide { height: 52px; font-size: 18px; font-weight: 700; }
 .sheet-actions { margin: 0; }
 .sheet-actions button { flex: 1; }
 button:disabled { opacity: 0.45; }
+
+/* ---- planned workouts ---- */
+.plan-panel { display: flex; flex-direction: column; gap: 6px; }
+.plan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.plan-head b { font-size: 17px; }
+.plan-time { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.plan-buttons { display: flex; gap: 6px; }
+.plan-buttons.wide-row button { flex: 1; height: 44px; font-weight: 700; }
+.plan-sub { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+.plan-done { font-size: 18px; font-weight: 700; margin: 6px 0; }
+.blocks { display: flex; gap: 4px; flex-wrap: wrap; }
+.block-pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--card2); color: var(--muted); }
+.block-pill.now { background: var(--accent); color: #062b27; font-weight: 700; }
+.block-pill.done { color: var(--ink); }
+.step-list { display: flex; flex-direction: column; gap: 4px; max-height: 34vh; overflow-y: auto; }
+.after-label, .list-label { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.step-card {
+  position: relative; overflow: hidden; border-radius: 10px; background: var(--card2);
+  border-left: 6px solid var(--c); min-height: 40px;
+}
+.step-fill { position: absolute; inset: 0 auto 0 0; background: var(--c); opacity: 0.45; transition: width 0.9s linear; }
+.step-card.done .step-fill { opacity: 0.22; }
+.step-card.now { outline: 2px solid var(--c); }
+.step-card.now .step-text { font-size: 19px; padding: 9px 12px; }
+.step-text { position: relative; display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; }
+.step-text .effort { font-weight: 800; }
+.step-text .note { color: var(--ink); opacity: 0.8; font-size: 0.85em; }
+.step-text .target { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.step-card.next .step-text { opacity: 0.75; }
+
+.workouts { padding: 8px 12px; overflow-y: auto; align-content: start; }
+.workouts-head { display: flex; justify-content: space-between; align-items: center; }
+.workouts-head h2 { margin: 6px 0; }
+.workouts-head button { height: 44px; padding: 0 18px; }
+.plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; }
+.plan-item.sel { outline: 2px solid var(--accent); }
+.plan-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-item-head b { font-size: 17px; }
+.mini { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.mini-block b { font-size: 13px; }
+.mini-steps { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; margin: 2px 0; }
+.mini-steps i { display: block; min-width: 4px; }
+
+.editor { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; }
+.editor[hidden] { display: none; }
+.editor-head { display: flex; gap: 8px; padding: 8px; background: #0a0c0f; }
+.editor-head button { height: 48px; padding: 0 18px; font-weight: 700; }
+.editor input, .editor select {
+  font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--card2);
+  border-radius: 10px; padding: 8px 10px; user-select: text;
+}
+#planName { flex: 1; font-size: 20px; }
+.editor-body { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 40vh; }
+.block-edit .row { margin: 4px 0; }
+.block-name { width: 180px; font-weight: 700; }
+.block-goal { flex: 1; min-width: 160px; }
+.block-edit .stepper span { width: auto; margin-left: 8px; }
+.block-edit .stepper b { min-width: 90px; font-size: 17px; }
+.step-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px; margin: 4px 0;
+  border-left: 6px solid var(--c); background: var(--card2); border-radius: 10px; }
+.step-row button { height: 40px; min-width: 40px; padding: 0 10px; }
+.step-row .val { min-width: 80px; text-align: center; }
+.step-row input { flex: 1; min-width: 160px; }
+button.add { background: transparent; border: 2px dashed var(--card2); height: 40px; }
+button.add.wide { height: 52px; }
+.float-osk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #0a0c0f; padding: 8px;
+  display: flex; flex-direction: column; gap: 5px; box-shadow: 0 -8px 24px rgba(0,0,0,0.5); }
+.float-osk[hidden] { display: none; }
+.key.done-key { background: var(--accent); color: #062b27; font-weight: 800; }
 
 /* ---- history ---- */
 #view-history { grid-template-columns: minmax(240px, 32%) 1fr; gap: 8px; padding: 8px; }
@@ -213,3 +282,23 @@ button:disabled { opacity: 0.45; }
 }
 .card[hidden] { display: none; }
 #exitKiosk { padding: 0 24px; }
+
+/* ---- big portrait touch screens (e.g. 15.6-inch 1080x1920) ---- */
+@media (orientation: portrait) and (min-width: 900px) {
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .tile b { font-size: 46px; }
+  .tile label, .tile small { font-size: 16px; }
+  .hr-card { padding: 28px 36px; }
+  .ring-wrap { width: 36vw; }
+  .plan-head b, .plan-time { font-size: 24px; }
+  .plan-sub, .block-pill { font-size: 16px; }
+  .step-list { max-height: none; }
+  .step-card { min-height: 56px; }
+  .step-text { font-size: 20px; padding: 12px 16px; }
+  .step-card.now .step-text { font-size: 28px; padding: 18px 16px; }
+  .plan-buttons.wide-row button { height: 64px; font-size: 20px; }
+  #liveChart { height: 260px; }
+  .zone-legend { font-size: 16px; }
+  .actions { min-height: 110px; }
+  .actions button { font-size: 30px; }
+}

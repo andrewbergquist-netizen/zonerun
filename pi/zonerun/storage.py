@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS workouts (
     samples TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS workouts_start ON workouts(start);
+CREATE TABLE IF NOT EXISTS plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS profiles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -52,6 +59,8 @@ class Storage:
             self.db.execute("ALTER TABLE workouts ADD COLUMN profile_id INTEGER")
         if "calories" not in cols:
             self.db.execute("ALTER TABLE workouts ADD COLUMN calories REAL")
+        if "plan_name" not in cols:
+            self.db.execute("ALTER TABLE workouts ADD COLUMN plan_name TEXT")
         pcols = {r["name"] for r in self.db.execute("PRAGMA table_info(profiles)")}
         if "weight_kg" not in pcols:
             self.db.execute("ALTER TABLE profiles ADD COLUMN weight_kg REAL NOT NULL DEFAULT 75")
@@ -62,10 +71,10 @@ class Storage:
     def save(self, w: FinishedWorkout, profile_id: int | None = None) -> int:
         cur = self.db.execute(
             "INSERT INTO workouts (start, end, duration, distance_miles, elevation_feet, avg_bpm, max_bpm,"
-            " zone_seconds, max_hr, samples, profile_id, calories) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            " zone_seconds, max_hr, samples, profile_id, calories, plan_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (w.start.isoformat(), w.end.isoformat(), w.duration, w.distance_miles, w.elevation_feet,
              w.avg_bpm, w.max_bpm, json.dumps(w.zone_seconds), w.max_hr,
-             json.dumps([asdict(s) for s in w.samples]), profile_id, w.calories))
+             json.dumps([asdict(s) for s in w.samples]), profile_id, w.calories, w.plan_name))
         self.db.commit()
         return int(cur.lastrowid)
 
@@ -77,13 +86,14 @@ class Storage:
             "avg_bpm": row["avg_bpm"], "max_bpm": row["max_bpm"],
             "zone_seconds": json.loads(row["zone_seconds"]), "max_hr": row["max_hr"],
             "profile_id": row["profile_id"], "calories": row["calories"],
+            "plan_name": row["plan_name"],
         }
 
     def list(self, limit: int = 200, profile_id: int | None = None) -> list[dict]:
         where, args = ("WHERE profile_id = ?", [profile_id]) if profile_id else ("", [])
         rows = self.db.execute(
             "SELECT id, start, end, duration, distance_miles, elevation_feet, avg_bpm, max_bpm, zone_seconds, max_hr,"
-            f" profile_id, calories FROM workouts {where} ORDER BY start DESC LIMIT ?", (*args, limit)).fetchall()
+            f" profile_id, calories, plan_name FROM workouts {where} ORDER BY start DESC LIMIT ?", (*args, limit)).fetchall()
         return [self._summary(r) for r in rows]
 
     def get(self, workout_id: int) -> dict | None:
@@ -115,6 +125,45 @@ class Storage:
                 "hard_seconds": hard,
                 "calories": round(sum(r["calories"] or 0 for r in rows))}
 
+
+    # ---- planned workouts -------------------------------------------------------
+
+    def seed_plans(self, starters: list[dict]) -> None:
+        """Add the starter workouts once (not again if someone deletes them)."""
+        if self.db.execute("SELECT 1 FROM meta WHERE key = 'plans_seeded'").fetchone():
+            return
+        for p in starters:
+            self.add_plan(p)
+        self.db.execute("INSERT INTO meta (key, value) VALUES ('plans_seeded', '1')")
+        self.db.commit()
+
+    @staticmethod
+    def _plan(row: sqlite3.Row) -> dict:
+        return {"id": row["id"], **json.loads(row["body"]), "updated": row["updated"]}
+
+    def plans(self) -> list[dict]:
+        return [self._plan(r) for r in self.db.execute("SELECT * FROM plans ORDER BY name COLLATE NOCASE")]
+
+    def plan(self, plan_id: int) -> dict | None:
+        row = self.db.execute("SELECT * FROM plans WHERE id = ?", (plan_id,)).fetchone()
+        return self._plan(row) if row else None
+
+    def add_plan(self, plan: dict) -> dict:
+        cur = self.db.execute("INSERT INTO plans (name, body, updated) VALUES (?,?,?)",
+                              (plan["name"], json.dumps(plan), datetime.now(timezone.utc).isoformat()))
+        self.db.commit()
+        return self.plan(int(cur.lastrowid))
+
+    def update_plan(self, plan_id: int, plan: dict) -> dict | None:
+        cur = self.db.execute("UPDATE plans SET name = ?, body = ?, updated = ? WHERE id = ?",
+                              (plan["name"], json.dumps(plan), datetime.now(timezone.utc).isoformat(), plan_id))
+        self.db.commit()
+        return self.plan(plan_id) if cur.rowcount else None
+
+    def delete_plan(self, plan_id: int) -> bool:
+        cur = self.db.execute("DELETE FROM plans WHERE id = ?", (plan_id,))
+        self.db.commit()
+        return cur.rowcount > 0
 
     # ---- people -------------------------------------------------------------
 
