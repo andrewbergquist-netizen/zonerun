@@ -715,21 +715,57 @@ function renderNextPart(w) {
   box.classList.toggle("soon", soon);
 }
 
+// Length of a block for its header: the time cap, or the planned time if every step is timed.
+function blockTime(b) {
+  if (b.cap_s) return fmtDuration(b.cap_s);
+  const all = [...b.steps, ...b.after];
+  if (all.some((s) => s.measure !== "time")) return "";
+  return fmtDuration(b.steps.reduce((t, s) => t + s.value, 0) * b.repeat + b.after.reduce((t, s) => t + s.value, 0));
+}
+
+// The whole workout drawn like a printed card: every block side by side, the current one
+// highlighted, with fill bars behind the steps as they go.
+function planSheet(layout, p) {
+  return `<div class="sheet-row">${layout.map((b, i) => {
+    const state = !p ? "next" : p.done || i < p.block ? "done" : i === p.block ? "now" : "next";
+    const cards = state === "now" ? p.cards
+      : [...b.steps.map((c) => ({ ...c, phase: "steps" })), ...b.after.map((c) => ({ ...c, phase: "after" }))]
+        .map((c) => ({ ...c, state: state === "done" ? "done" : "next", progress: state === "done" ? 1 : 0 }));
+    const extra = state !== "now" ? null : p.step_left_s != null ? fmtDuration(Math.ceil(p.step_left_s)) + " left"
+      : p.step_left_m != null ? fmtStepDist(p.step_left_m) + " left" : null;
+    let rounds = b.repeat === 0 ? "Repeat until time is called" : b.repeat > 1 ? `${b.repeat} rounds` : "";
+    if (state === "now" && p.phase === "steps" && b.repeat !== 1) rounds = `Round ${p.round}${b.repeat ? ` of ${b.repeat}` : ""}`;
+    const steps = cards.filter((c) => c.phase === "steps"), after = cards.filter((c) => c.phase === "after");
+    const dist = state === "done" && p && p.block_distances[i] != null ? `${fmtStepDist(p.block_distances[i])}` : "";
+    let clock = blockTime(b);
+    if (state === "now") clock = p.cap_left_s != null ? fmtDuration(Math.ceil(p.cap_left_s)) + " left" : fmtDuration(p.block_elapsed);
+    return `<div class="bcol ${state}">
+      <div class="bcol-head"><b>${esc(b.name)}</b><span>${state === "done" ? "&#10003;" : clock}</span></div>
+      ${b.goal ? `<div class="bcol-goal">${esc(b.goal)}</div>` : ""}
+      ${rounds ? `<div class="bcol-rounds">${rounds}</div>` : ""}
+      <div class="bcol-steps">${steps.map((c) => stepCard(c, extra)).join("")}</div>
+      ${after.length ? `<div class="bcol-then">then</div><div class="bcol-steps">${after.map((c) => stepCard(c, extra)).join("")}</div>` : ""}
+      ${state === "now" ? `<div class="bcol-foot">This block ${fmtStepDist(p.block_m)}</div>`
+        : dist ? `<div class="bcol-foot">${dist}</div>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
+
 function renderPlan() {
   const panel = $("planPanel");
   const w = S.workout, p = w.plan;
+  $("view-run").classList.toggle("has-plan", !!(p || (w.state === "idle" && S.selected_plan)));
   if (!p) {
     lastChanges = null;
     const sel = S.selected_plan;
     if (w.state === "idle" && sel) {
-      const key = "sel" + sel.id + sel.name;
+      const key = "sel" + sel.id + sel.name + metric + JSON.stringify(sel.layout).length;
       if (panel.dataset.key === key) return;
       panel.dataset.key = key;
       panel.innerHTML = `<div class="plan-head"><div><b>${esc(sel.name)}</b>
-        <span class="muted"> · ${sel.blocks} block${sel.blocks > 1 ? "s" : ""} · ${fmtLength(sel.seconds)}</span></div>
+        <span class="muted"> · ${sel.blocks} block${sel.blocks > 1 ? "s" : ""} · ${fmtLength(sel.seconds)} · starts with Start or the belt</span></div>
         <div class="plan-buttons"><button id="planChange">Change</button><button id="planClear">Free run</button></div></div>
-        <p class="muted">Ready. It starts when you press Start or the belt starts.</p>`;
-
+        ${planSheet(sel.layout || [], null)}`;
     } else {
       const key = "free" + w.state;
       if (panel.dataset.key === key) return;
@@ -737,37 +773,21 @@ function renderPlan() {
       panel.innerHTML = w.state === "idle"
         ? `<div class="plan-head"><div><b>Free run</b></div><div class="plan-buttons"><button id="planPick" class="primary">Pick a workout</button></div></div>`
         : `<div class="plan-head"><div><b>Free run</b></div></div>`;
-
     }
     return;
   }
   panel.dataset.key = "";
   if (lastChanges !== null && p.changes !== lastChanges) beep(p.done ? 3 : 1);
   lastChanges = p.changes;
-
-  const blocks = p.blocks.map((b, i) => `<span class="block-pill ${i < p.block || p.done ? "done" : i === p.block ? "now" : ""}">${esc(b.name)}</span>`).join("");
-  let extra = null;
-  if (p.step_left_s != null) extra = fmtDuration(Math.ceil(p.step_left_s)) + " left";
-  else if (p.step_left_m != null) extra = fmtStepDist(p.step_left_m) + " left";
   const cur = p.cards.find((c) => c.state === "now");
-  const roundText = p.phase === "steps" && (p.repeat !== 1)
-    ? `Round ${p.round}${p.repeat ? ` of ${p.repeat}` : ""}` : p.phase === "after" ? "After the rounds" : "";
-  const timeText = p.cap_left_s != null ? `${fmtDuration(Math.ceil(p.cap_left_s))} left in block` : fmtDuration(p.block_elapsed);
-  const prev = p.block_distances.length ? ` · last block ${fmtStepDist(p.block_distances[p.block_distances.length - 1])}` : "";
-  const steps = p.cards.filter((c) => c.phase === "steps"), after = p.cards.filter((c) => c.phase === "after");
-  panel.innerHTML = p.done
-    ? `<div class="plan-head"><div><b>${esc(p.name)}</b> <span class="muted">· complete</span></div></div>
-       <div class="blocks">${blocks}</div>
-       <p class="plan-done">Workout complete. Press End to save it.</p>`
-    : `<div class="plan-head"><div><b>${esc(p.block_name)}</b>
-         <span class="muted">${p.goal ? " · " + esc(p.goal) : ""}</span></div>
-         <div class="plan-time">${timeText}</div></div>
-       <div class="blocks">${blocks}</div>
-       <div class="plan-sub"><span>${roundText}</span><span>This block ${fmtStepDist(p.block_m)}${prev}</span></div>
-       <div class="step-list">${steps.map((c) => stepCard(c, extra)).join("")}
-         ${after.length ? `<div class="after-label">Then</div>` + after.map((c) => stepCard(c, extra)).join("") : ""}</div>
-       <div class="plan-buttons wide-row"><button id="planBack">Back</button>
-         <button id="planNext" class="${cur && cur.measure === "ready" ? "primary" : ""}">${cur && cur.measure === "ready" ? "Ready, next" : "Next step"}</button></div>`;
+  panel.innerHTML = `<div class="plan-head"><div><b>${esc(p.name)}</b>
+       <span class="muted">${p.done ? " · complete. Press End to save it." : ` · ${esc(p.block_name)}`}</span></div></div>
+     ${planSheet(p.layout, p)}
+     ${p.done ? "" : `<div class="plan-buttons wide-row"><button id="planBack">Back</button>
+       <button id="planNext" class="${cur && cur.measure === "ready" ? "primary" : ""}">${cur && cur.measure === "ready" ? "Ready, next" : "Next step"}</button></div>`}`;
+  // On narrow screens the columns scroll sideways: keep the current block in view.
+  const row = panel.querySelector(".sheet-row"), now = panel.querySelector(".bcol.now");
+  if (row && now && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, now.offsetLeft - row.offsetLeft - 40);
 }
 // One click handler for the panel, since it redraws every second.
 $("planPanel").addEventListener("click", (e) => {

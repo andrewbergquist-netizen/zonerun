@@ -74,6 +74,14 @@ def step_label(s: dict) -> str:
     return s.get("label") or EFFORTS.get(s["effort"], "Step")
 
 
+def layout(plan: dict) -> list[dict]:
+    """Every block with its steps, for drawing the whole workout like a printed card."""
+    def steps(lst):
+        return [{**s, "label": step_label(s)} for s in lst]
+    return [{"name": b["name"], "goal": b["goal"], "cap_s": b["cap_s"], "repeat": b["repeat"],
+             "steps": steps(b["steps"]), "after": steps(b["after"])} for b in plan["blocks"]]
+
+
 def planned_seconds(plan: dict) -> float | None:
     """Rough length, for the list. None if it depends on distance or "until ready"."""
     total = 0.0
@@ -108,6 +116,7 @@ class PlanRunner:
         self.block_m = 0.0
         self.block_distances: list[float] = []
         self.changes = 0          # goes up on every step change, so screens can beep
+        self._layout = layout(self.plan)
         self._skip_empty()
 
     # ---- moving through the plan -------------------------------------------
@@ -304,6 +313,7 @@ class PlanRunner:
             "block_distances": self.block_distances,
             "changes": self.changes,
             "next_part": self.next_part(),
+            "layout": self._layout,
         }
 
 

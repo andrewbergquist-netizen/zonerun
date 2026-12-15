@@ -163,7 +163,7 @@ button.wide { height: 52px; font-size: 18px; font-weight: 700; }
 button:disabled { opacity: 0.45; }
 
 /* ---- planned workouts ---- */
-.plan-panel { display: flex; flex-direction: column; gap: 6px; }
+.plan-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-x: hidden; }
 .plan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .plan-head b { font-size: 17px; }
 .plan-time { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -175,6 +175,33 @@ button:disabled { opacity: 0.45; }
 .block-pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--card2); color: var(--muted); }
 .block-pill.now { background: var(--accent); color: #062b27; font-weight: 700; }
 .block-pill.done { color: var(--ink); }
+.sheet-row { position: relative; max-width: 100%; min-width: 0; display: flex; gap: 6px; overflow-x: auto; align-items: stretch; }
+.bcol { flex: 1 1 0; min-width: 150px; display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 6px; background: var(--card2); }
+.bcol.now { flex-grow: 1.5; border: 2px solid var(--accent); background: var(--card); }
+.bcol.done { opacity: 0.55; }
+.bcol-head { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid rgba(255,255,255,0.16); padding-bottom: 3px; }
+.bcol-head span { font-weight: 800; white-space: nowrap; }
+.bcol-goal { font-size: 12px; font-style: italic; color: var(--muted); text-align: center; }
+.bcol-rounds { font-size: 12px; font-weight: 800; text-transform: uppercase; text-align: center; letter-spacing: 0.03em; }
+.bcol-steps { display: flex; flex-direction: column; gap: 3px; }
+.bcol-then { font-size: 11px; color: var(--muted); text-align: center; border-top: 1px solid rgba(255,255,255,0.16); padding-top: 2px; }
+.bcol-foot { margin-top: auto; font-size: 12px; color: var(--muted); text-align: center; }
+.bcol .step-card.done { opacity: 0.5; }
+.bcol.done .step-card.done { opacity: 1; }
+.bcol .step-text { flex-wrap: wrap; gap: 0 8px; padding: 4px 8px; font-size: 13px; }
+.bcol .step-text .note { flex-basis: 100%; order: 3; font-size: 0.8em; }
+.bcol .step-card.now .step-text { font-size: 16px; padding: 7px 8px; }
+@media (orientation: landscape) {
+  .plan-panel { max-height: 58vh; overflow-y: auto; }
+}
+/* 7-inch landscape: give the workout card the chart's room while a workout is planned */
+@media (orientation: landscape) and (max-height: 600px) {
+  .plan-panel { max-height: 72vh; }
+  .bcol { min-width: 120px; }
+  #view-run.has-plan .chart-card { display: none; }
+}
 .step-list { display: flex; flex-direction: column; gap: 4px; max-height: 34vh; overflow-y: auto; }
 .after-label, .list-label { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .step-card {
@@ -308,23 +335,45 @@ button.add.wide { height: 52px; }
 
 /* ---- big portrait touch screens (e.g. 15.6-inch 1080x1920) ---- */
 @media (orientation: portrait) and (min-width: 900px) {
-  .stats { grid-template-columns: repeat(4, 1fr); }
+  /* Tall heart rate card on the left, stats on the right, then the whole workout card full width */
+  #view-run {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "hr stats" "plan plan" "chart chart" "zones zones" "ctrl ctrl";
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .right { display: contents; }
+  .hr-card { grid-area: hr; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px; }
+  .stats { grid-area: stats; }
+  .plan-panel { grid-area: plan; }
+  .chart-card { grid-area: chart; }
+  .zone-card { grid-area: zones; }
+  .controls { grid-area: ctrl; }
+  .pct { font-size: 96px; }
+  .time { font-size: 84px; }
+  .bpm { font-size: 42px; }
+  .hr-card { padding: 20px 28px; }
+  .tile b { font-size: 40px !important; }
+  .stats { grid-template-columns: repeat(2, 1fr); align-content: stretch; }
+  .stats .tile:last-child { grid-column: span 2; }
+  .tile { justify-content: center; }
   .tile b { font-size: 46px; }
   .tile label, .tile small { font-size: 16px; }
   .hr-card { padding: 28px 36px; }
   .next-part { padding: 10px 32px; }
   .np-label { font-size: 30px; }
-  .np-left { font-size: 72px; }
+  .np-left { font-size: 64px; }
   .next-part small { font-size: 20px; }
-  .ring-wrap { width: 36vw; }
+  .ring-wrap { width: 28vw; }
   .plan-head b, .plan-time { font-size: 24px; }
-  .plan-sub, .block-pill { font-size: 16px; }
-  .step-list { max-height: none; }
-  .step-card { min-height: 56px; }
-  .step-text { font-size: 20px; padding: 12px 16px; }
-  .step-card.now .step-text { font-size: 28px; padding: 18px 16px; }
+  .plan-head .muted { font-size: 18px; }
+  .bcol { padding: 8px; gap: 6px; }
+  .bcol-head { font-size: 19px; }
+  .bcol-goal, .bcol-rounds, .bcol-foot { font-size: 15px; }
+  .bcol-then { font-size: 14px; }
+  .bcol .step-text { font-size: 17px; padding: 6px 10px; }
+  .bcol .step-card.now .step-text { font-size: 22px; padding: 12px 10px; }
   .plan-buttons.wide-row button { height: 64px; font-size: 20px; }
-  #liveChart { height: 260px; }
+  #liveChart { height: 150px; }
   .zone-legend { font-size: 16px; }
   .actions { min-height: 110px; }
   .actions button { font-size: 30px; }

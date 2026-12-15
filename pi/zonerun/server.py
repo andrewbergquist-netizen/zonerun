@@ -20,7 +20,7 @@ from .export import to_csv, to_tcx
 from .heart_rate import BleHeartRate, HeartRateSource, SimulatedHeartRate
 from .settings import SettingsStore
 from .cards import load_cards
-from .plans import STARTERS, PlanRunner, clean_plan, planned_seconds
+from .plans import STARTERS, PlanRunner, layout as plan_layout, clean_plan, planned_seconds
 from .storage import Storage
 from .treadmill import Treadmill
 from .workout import WorkoutEngine
@@ -201,7 +201,8 @@ class ZoneRun:
             "ui_version": UI_VERSION,
             "selected_plan": ({"id": self.selected_plan.get("id"), "name": self.selected_plan["name"],
                                "blocks": len(self.selected_plan["blocks"]),
-                               "seconds": planned_seconds(self.selected_plan)} if self.selected_plan else None),
+                               "seconds": planned_seconds(self.selected_plan),
+                               "layout": plan_layout(self.selected_plan)} if self.selected_plan else None),
             "treadmill": self.treadmill.info() if self.treadmill else {"status": "simulated"},
         }
 
