@@ -402,3 +402,8 @@ button.add.wide { height: 52px; }
   .actions { min-height: 110px; }
   .actions button { font-size: 30px; }
 }
+
+/* calorie flame next to the calories number */
+.flame { width: 0.95em; height: 0.95em; margin-right: 0.12em; vertical-align: -0.06em; }
+.flame path { fill: #f97316; }
+.flame .flame-in { fill: #fde047; }
