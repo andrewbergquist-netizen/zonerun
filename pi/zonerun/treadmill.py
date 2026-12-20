@@ -155,7 +155,10 @@ class Treadmill:
                         log.info("treadmill board is locked; unlocking: %s", unlock(link))
                 elif st == fitpro.DONE:
                     values = fitpro.parse_fields(reply, fitpro.LIVE_FIELDS)
-                    if values is not None:
+                    if values is None:
+                        misses += 1
+                        log.warning("treadmill reply didn't parse: %s", reply.hex())
+                    else:
                         misses = 0
                         self.status = "connected"
                         self.last = self.reading(values)
@@ -164,9 +167,12 @@ class Treadmill:
                             self.on_reading(self.last)
                 else:
                     misses += 1
-                    if misses >= 10:
-                        self.status = "no answer"
-                        return
+                    log.warning("treadmill reply status %s: %s", fitpro.STATUS_NAMES.get(st, st),
+                                (reply or b"").hex() or "nothing")
+                if misses >= 10:
+                    log.warning("treadmill stopped answering; reconnecting")
+                    self.status = "no answer"
+                    return
                 time.sleep(POLL_EVERY)
         finally:
             link.close()
@@ -186,5 +192,5 @@ class Treadmill:
                 log.warning("can't open %s: run deploy/update.sh to add the USB permission rule", path)
             except OSError as e:
                 self.status = "not found"
-                log.info("treadmill link dropped: %s", e)
+                log.warning("treadmill link dropped (USB disconnect?): %s", e)
             await asyncio.sleep(LOOK_EVERY)
