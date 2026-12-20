@@ -19,7 +19,7 @@ from . import fitpro
 log = logging.getLogger("zonerun.treadmill")
 KPH_TO_MPH = 1 / 1.609344
 POLL_EVERY = 0.5      # seconds
-LOOK_EVERY = 5.0      # seconds between looks for the USB device
+LOOK_EVERY = 1.0      # seconds between looks for the USB device (reconnect quickly after a dropout)
 UNLOCK_EVERY = 10.0   # don't retry the unlock faster than this
 
 
